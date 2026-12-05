@@ -1,0 +1,575 @@
+'use client';
+
+import {
+  getCurrentPlayerId,
+  type BoardTile,
+  type ChatMessage,
+  type EmojiReaction,
+  type GameAction,
+  type GameEvent,
+  type GameState,
+  type RoomPublicState,
+} from '@tycoon-yatra/shared';
+import { useState, type SyntheticEvent } from 'react';
+import { GameBoard, type FloatingDelta } from './GameBoard';
+import { PropertyModal } from './PropertyModal';
+import { TradeModal } from './TradeModal';
+
+interface GameRoomViewProps {
+  room: RoomPublicState;
+  state: GameState;
+  playerId: string;
+  isSpectator: boolean;
+  eventsLog: Array<{ id: string; text: string }>;
+  latestToast: string | null;
+  diceRolling: boolean;
+  floatingDeltas: FloatingDelta[];
+  reactions: EmojiReaction[];
+  boardTilt: boolean;
+  soundEnabled: boolean;
+  darkMode: boolean;
+  onToggleBoardTilt: () => void;
+  onToggleSound: () => void;
+  onToggleDarkMode: () => void;
+  onAction: (action: GameAction) => void;
+  onSendChat: (text: string) => void;
+  onSendReaction: (emoji: string) => void;
+  onLeave: () => void;
+}
+
+const QUICK_REACTIONS = ['👏', '😂', '😮', '🔥', '💸', '🙏'];
+
+export function formatGameEvent(ev: GameEvent, state: GameState): string | null {
+  const sym = state.edition.currencySymbol;
+  const pName = (id: string) => state.players[id]?.name ?? 'Traveler';
+  const tName = (idx: number) => state.edition.tiles[idx]?.name ?? `Tile ${idx}`;
+
+  switch (ev.type) {
+    case 'GAME_STARTED':
+      return 'Match started! Bon voyage!';
+    case 'TURN_STARTED':
+      return `${pName(ev.playerId)}’s turn (Round ${ev.roundNumber}).`;
+    case 'DICE_ROLLED':
+      return `${pName(ev.playerId)} rolled ${ev.dice[0]} + ${ev.dice[1]}${ev.isDoubles ? ' (DOUBLES!)' : ''}.`;
+    case 'PASSED_START':
+      return `${pName(ev.playerId)} collected ${sym}${ev.amount} Start bonus.`;
+    case 'PROPERTY_BOUGHT':
+      return `${pName(ev.playerId)} bought ${tName(ev.tileIndex)} for ${sym}${ev.price}.`;
+    case 'PROPERTY_DECLINED':
+      return `${pName(ev.playerId)} passed on ${tName(ev.tileIndex)}.`;
+    case 'RENT_PAID':
+      return `${pName(ev.fromPlayerId)} paid ${sym}${ev.amount} rent to ${pName(ev.toPlayerId)} at ${tName(ev.tileIndex)}.`;
+    case 'TAX_PAID':
+      return `${pName(ev.playerId)} paid ${sym}${ev.amount} at ${tName(ev.tileIndex)}.`;
+    case 'HOLIDAY_POT_COLLECTED':
+      return `${pName(ev.playerId)} scooped ${sym}${ev.amount} from the Holiday pot!`;
+    case 'SENT_TO_TIMEOUT':
+      return `${pName(ev.playerId)} was sent to Time-Out!`;
+    case 'EXITED_TIMEOUT':
+      return `${pName(ev.playerId)} exited Time-Out (${ev.reason.replace(/_/g, ' ').toLowerCase()}).`;
+    case 'CARD_DRAWN':
+      return `${pName(ev.playerId)} drew "${ev.title}": ${ev.description}`;
+    case 'AUCTION_STARTED':
+      return `Auction started for ${tName(ev.tileIndex)}!`;
+    case 'AUCTION_BID':
+      return `${pName(ev.playerId)} bid ${sym}${ev.amount} for ${tName(ev.tileIndex)}.`;
+    case 'AUCTION_ENDED':
+      return ev.winnerId
+        ? `${pName(ev.winnerId)} won ${tName(ev.tileIndex)} for ${sym}${ev.price}!`
+        : `No bids for ${tName(ev.tileIndex)}.`;
+    case 'BUILDING_CHANGED':
+      return `${pName(ev.playerId)} updated buildings at ${tName(ev.tileIndex)}.`;
+    case 'MORTGAGE_CHANGED':
+      return `${pName(ev.playerId)} ${ev.mortgaged ? 'mortgaged' : 'unmortgaged'} ${tName(ev.tileIndex)}.`;
+    case 'TRADE_PROPOSED':
+      return `${pName(ev.fromPlayerId)} offered a trade to ${pName(ev.toPlayerId)}.`;
+    case 'TRADE_RESOLVED':
+      return `Trade ${ev.status.toLowerCase()}.`;
+    case 'PLAYER_BANKRUPT':
+      return `${pName(ev.playerId)} went bankrupt!`;
+    case 'GAME_ENDED':
+      return `${pName(ev.winnerId)} won the game!`;
+    default:
+      return null;
+  }
+}
+
+export function GameRoomView({
+  room,
+  state,
+  playerId,
+  isSpectator,
+  eventsLog,
+  latestToast,
+  diceRolling,
+  floatingDeltas,
+  reactions,
+  boardTilt,
+  soundEnabled,
+  darkMode,
+  onToggleBoardTilt,
+  onToggleSound,
+  onToggleDarkMode,
+  onAction,
+  onSendChat,
+  onSendReaction,
+  onLeave,
+}: GameRoomViewProps) {
+  const [selectedTile, setSelectedTile] = useState<BoardTile | null>(null);
+  const [tradeOpen, setTradeOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<'properties' | 'log' | 'chat'>('properties');
+  const [chatInput, setChatInput] = useState('');
+  const [mutedIds, setMutedIds] = useState<string[]>([]);
+
+  const sym = state.edition.currencySymbol;
+  const currentId = getCurrentPlayerId(state);
+  const me = state.players[playerId];
+
+  // Incoming & outgoing pending trades
+  const myPendingTrades = Object.values(state.pendingTrades).filter(
+    (t) => t.status === 'PENDING' && (t.toPlayerId === playerId || t.fromPlayerId === playerId),
+  );
+
+  // Owned properties grouped by country/special
+  const myOwnedIndices = Object.entries(state.ownership)
+    .filter(([, prop]) => prop.ownerId === playerId)
+    .map(([idx]) => Number(idx))
+    .sort((a, b) => a - b);
+
+  const visibleChat: ChatMessage[] = room.chatHistory.filter((m) => !mutedIds.includes(m.senderId));
+
+  const submitChat = (e: SyntheticEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const trimmed = chatInput.trim();
+    if (!trimmed) return;
+    onSendChat(trimmed);
+    setChatInput('');
+  };
+
+  return (
+    <div className="mx-auto max-w-[1440px] space-y-3 p-2 sm:p-4">
+      {/* Top Bar + Player Strip */}
+      <header className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-2 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex items-center gap-2">
+          <span className="text-base font-black text-slate-900 dark:text-white">
+            Tycoon Yatra · {room.roomCode}
+          </span>
+          {isSpectator && (
+            <span className="rounded-full bg-slate-200 px-2.5 py-0.5 text-xs font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+              Spectator
+            </span>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={onToggleBoardTilt}
+            className="min-h-[44px] rounded-xl border border-slate-200 px-3 text-xs font-bold hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
+          >
+            {boardTilt ? '3D Tilt: On' : '3D Tilt: Off'}
+          </button>
+          <button
+            type="button"
+            onClick={onToggleSound}
+            aria-label={soundEnabled ? 'Mute sound' : 'Enable sound'}
+            className="min-h-[44px] rounded-xl border border-slate-200 px-3 text-xs font-bold hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
+          >
+            {soundEnabled ? '🔊 Sound' : '🔇 Muted'}
+          </button>
+          <button
+            type="button"
+            onClick={onToggleDarkMode}
+            aria-label="Toggle dark mode"
+            className="min-h-[44px] rounded-xl border border-slate-200 px-3 text-xs font-bold hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
+          >
+            {darkMode ? '☀️ Light' : '🌙 Dark'}
+          </button>
+          <button
+            type="button"
+            onClick={onLeave}
+            className="min-h-[44px] rounded-xl bg-slate-100 px-3 text-xs font-bold text-slate-800 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200"
+          >
+            Leave
+          </button>
+        </div>
+      </header>
+
+      {/* Player Strip */}
+      <div className="flex gap-2 overflow-x-auto pb-1">
+        {state.turnOrder.map((pid) => {
+          const p = state.players[pid];
+          if (!p) return null;
+          const isActive = pid === currentId;
+          return (
+            <div
+              key={pid}
+              className={`flex min-w-[155px] shrink-0 items-center justify-between gap-2 rounded-2xl border-2 px-3 py-2 transition ${
+                isActive
+                  ? 'border-amber-500 bg-amber-50 shadow-sm dark:bg-amber-950/40'
+                  : 'border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900'
+              } ${p.bankrupt ? 'opacity-50' : ''}`}
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <span
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 text-lg"
+                  style={{ borderColor: p.color }}
+                  aria-hidden="true"
+                >
+                  {p.avatar}
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-extrabold text-slate-900 dark:text-white">
+                    {p.name}
+                    {pid === playerId ? ' (You)' : ''}
+                  </p>
+                  <p className="text-sm font-black text-emerald-700 dark:text-emerald-400">
+                    {sym}
+                    {p.cash}
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-col items-end gap-0.5 text-[10px] font-bold">
+                {p.inTimeout && (
+                  <span className="rounded bg-amber-200 px-1.5 py-0.5 text-amber-900">
+                    Time-Out
+                  </span>
+                )}
+                {p.disconnected && !p.isBot && (
+                  <span className="rounded bg-rose-100 px-1.5 py-0.5 text-rose-700">Offline</span>
+                )}
+                {p.isBot && (
+                  <span className="rounded bg-slate-200 px-1.5 py-0.5 text-slate-700 dark:bg-slate-700 dark:text-slate-200">
+                    Bot
+                  </span>
+                )}
+                {p.bankrupt && (
+                  <span className="rounded bg-rose-200 px-1.5 py-0.5 text-rose-900">Out</span>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Main Content: Board + Side/Bottom Drawer */}
+      <div className="grid gap-4 lg:grid-cols-12">
+        <div className="lg:col-span-8">
+          <GameBoard
+            state={state}
+            playerId={playerId}
+            isSpectator={isSpectator}
+            boardTilt={boardTilt}
+            diceRolling={diceRolling}
+            latestToast={latestToast}
+            auctionDeadlineMs={room.auctionDeadlineMs}
+            turnDeadlineMs={room.turnDeadlineMs}
+            floatingDeltas={floatingDeltas}
+            reactions={reactions}
+            onSelectTile={setSelectedTile}
+            onAction={onAction}
+          />
+        </div>
+
+        {/* Right / Bottom Panel */}
+        <aside className="flex flex-col gap-3 rounded-3xl border border-slate-200 bg-white p-3.5 shadow-sm dark:border-slate-800 dark:bg-slate-900 lg:col-span-4 lg:max-h-[760px]">
+          {/* Quick Trade & Reactions */}
+          {!isSpectator && me && !me.bankrupt && (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3 dark:border-slate-800">
+              {state.settings.tradingAllowed && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTradeOpen(true);
+                  }}
+                  className="min-h-[44px] rounded-xl bg-indigo-600 px-4 py-2 text-xs font-black text-white hover:bg-indigo-500"
+                >
+                  Propose Trade
+                </button>
+              )}
+              <div className="flex items-center gap-1">
+                {QUICK_REACTIONS.map((emoji) => (
+                  <button
+                    key={emoji}
+                    type="button"
+                    aria-label={`React ${emoji}`}
+                    onClick={() => {
+                      onSendReaction(emoji);
+                    }}
+                    className="flex min-h-[44px] min-w-[40px] items-center justify-center rounded-xl bg-slate-100 text-base hover:bg-amber-100 dark:bg-slate-800 dark:hover:bg-slate-700"
+                  >
+                    {emoji}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Pending Trade Offers */}
+          {myPendingTrades.length > 0 && (
+            <div className="space-y-2">
+              {myPendingTrades.map((trade) => {
+                const fromName = state.players[trade.fromPlayerId]?.name ?? '';
+                const toName = state.players[trade.toPlayerId]?.name ?? '';
+                const isRecipient = trade.toPlayerId === playerId;
+                return (
+                  <div
+                    key={trade.id}
+                    className="space-y-2 rounded-2xl border-2 border-indigo-300 bg-indigo-50 p-3 text-xs dark:border-indigo-700 dark:bg-indigo-950/40"
+                  >
+                    <p className="font-black text-indigo-950 dark:text-indigo-100">
+                      Trade: {fromName} ↔ {toName}
+                    </p>
+                    <p className="text-slate-700 dark:text-slate-300">
+                      Offers: {sym}
+                      {trade.offer.cash}
+                      {trade.offer.propertyIndices.length > 0
+                        ? ` + ${trade.offer.propertyIndices.map((i) => state.edition.tiles[i]?.name).join(', ')}`
+                        : ''}
+                    </p>
+                    <p className="text-slate-700 dark:text-slate-300">
+                      Wants: {sym}
+                      {trade.request.cash}
+                      {trade.request.propertyIndices.length > 0
+                        ? ` + ${trade.request.propertyIndices.map((i) => state.edition.tiles[i]?.name).join(', ')}`
+                        : ''}
+                    </p>
+                    <div className="flex gap-2">
+                      {isRecipient ? (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onAction({
+                                type: 'RESPOND_TRADE',
+                                playerId,
+                                tradeId: trade.id,
+                                decision: 'ACCEPT',
+                              });
+                            }}
+                            className="min-h-[44px] flex-1 rounded-xl bg-emerald-500 font-black text-white"
+                          >
+                            Accept
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onAction({
+                                type: 'RESPOND_TRADE',
+                                playerId,
+                                tradeId: trade.id,
+                                decision: 'DECLINE',
+                              });
+                            }}
+                            className="min-h-[44px] flex-1 rounded-xl bg-rose-500 font-black text-white"
+                          >
+                            Decline
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onAction({
+                              type: 'RESPOND_TRADE',
+                              playerId,
+                              tradeId: trade.id,
+                              decision: 'CANCEL',
+                            });
+                          }}
+                          className="min-h-[44px] flex-1 rounded-xl bg-slate-300 font-bold text-slate-900"
+                        >
+                          Cancel Offer
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Panel Tabs */}
+          <div className="grid grid-cols-3 gap-1 rounded-2xl bg-slate-100 p-1 dark:bg-slate-800">
+            {(
+              [
+                ['properties', `Portfolio (${myOwnedIndices.length})`],
+                ['log', 'Log'],
+                ['chat', 'Chat'],
+              ] as const
+            ).map(([tabKey, label]) => (
+              <button
+                key={tabKey}
+                type="button"
+                onClick={() => {
+                  setActiveTab(tabKey);
+                }}
+                className={`min-h-[44px] rounded-xl text-xs font-extrabold transition ${
+                  activeTab === tabKey
+                    ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white'
+                    : 'text-slate-600 dark:text-slate-300'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {/* Tab Content */}
+          <div className="flex-1 overflow-y-auto pr-1">
+            {activeTab === 'properties' && (
+              <div className="space-y-2">
+                {myOwnedIndices.length === 0 ? (
+                  <p className="py-6 text-center text-xs text-slate-500 dark:text-slate-400">
+                    You don’t own any properties yet. Roll &amp; explore!
+                  </p>
+                ) : (
+                  myOwnedIndices.map((idx) => {
+                    const tile = state.edition.tiles[idx];
+                    const prop = state.ownership[idx];
+                    if (!tile || !prop) return null;
+                    const group = tile.groupId
+                      ? state.edition.groups.find((g) => g.id === tile.groupId)
+                      : undefined;
+                    return (
+                      <div
+                        key={idx}
+                        className="flex items-center justify-between gap-2 rounded-2xl border border-slate-200 px-3 py-2 text-xs dark:border-slate-700"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedTile(tile);
+                          }}
+                          className="flex min-h-[44px] flex-1 items-center gap-2 text-left"
+                        >
+                          <span
+                            className="h-6 w-2 rounded-full"
+                            style={{ backgroundColor: group?.color ?? '#64748b' }}
+                            aria-hidden="true"
+                          />
+                          <div>
+                            <p className="font-bold text-slate-900 dark:text-white">
+                              {group?.flag ? `${group.flag} ` : ''}
+                              {tile.name}
+                            </p>
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                              {prop.mortgaged
+                                ? 'Mortgaged'
+                                : prop.hasPalace
+                                  ? '🏰 Grand Palace'
+                                  : prop.houses > 0
+                                    ? `${'🏠'.repeat(prop.houses)} (${prop.houses})`
+                                    : `${sym}${tile.price ?? 0}`}
+                            </p>
+                          </div>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedTile(tile);
+                          }}
+                          className="min-h-[44px] rounded-xl bg-slate-100 px-3 text-[11px] font-bold text-slate-800 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200"
+                        >
+                          Manage
+                        </button>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            )}
+
+            {activeTab === 'log' && (
+              <ul className="space-y-1.5 text-xs">
+                {eventsLog
+                  .slice(-40)
+                  .reverse()
+                  .map((item) => (
+                    <li
+                      key={item.id}
+                      className="rounded-xl bg-slate-50 px-3 py-2 text-slate-700 dark:bg-slate-800/70 dark:text-slate-200"
+                    >
+                      {item.text}
+                    </li>
+                  ))}
+              </ul>
+            )}
+
+            {activeTab === 'chat' && (
+              <div className="flex h-full flex-col justify-between gap-2">
+                <ul className="space-y-1.5 text-xs">
+                  {visibleChat.map((msg) => (
+                    <li
+                      key={msg.id}
+                      className={`flex items-start justify-between gap-2 rounded-xl px-3 py-2 ${
+                        msg.system
+                          ? 'bg-amber-50 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200'
+                          : 'bg-slate-50 text-slate-800 dark:bg-slate-800 dark:text-slate-100'
+                      }`}
+                    >
+                      <span>
+                        <strong>{msg.senderName}:</strong> {msg.text}
+                      </span>
+                      {!msg.system && msg.senderId !== playerId && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMutedIds((prev) => [...prev, msg.senderId]);
+                          }}
+                          className="shrink-0 text-[10px] font-bold text-slate-400 hover:text-rose-500"
+                        >
+                          Mute
+                        </button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+
+                <form onSubmit={submitChat} className="flex gap-1.5 pt-2">
+                  <input
+                    type="text"
+                    maxLength={300}
+                    value={chatInput}
+                    onChange={(e) => {
+                      setChatInput(e.target.value);
+                    }}
+                    placeholder="Say something nice..."
+                    className="min-h-[44px] flex-1 rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold dark:border-slate-700 dark:bg-slate-800"
+                  />
+                  <button
+                    type="submit"
+                    className="min-h-[44px] rounded-xl bg-amber-500 px-4 text-xs font-black text-slate-950"
+                  >
+                    Send
+                  </button>
+                </form>
+              </div>
+            )}
+          </div>
+        </aside>
+      </div>
+
+      <PropertyModal
+        tile={selectedTile}
+        state={state}
+        playerId={playerId}
+        isSpectator={isSpectator}
+        onAction={onAction}
+        onClose={() => {
+          setSelectedTile(null);
+        }}
+      />
+
+      <TradeModal
+        open={tradeOpen}
+        state={state}
+        playerId={playerId}
+        onAction={onAction}
+        onClose={() => {
+          setTradeOpen(false);
+        }}
+      />
+    </div>
+  );
+}
