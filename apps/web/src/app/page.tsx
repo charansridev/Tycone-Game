@@ -7,12 +7,19 @@ import {
   type JoinRoomSuccess,
 } from '@tycoon-yatra/shared';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { HowToPlayModal } from '../components/HowToPlayModal';
 import { MoonIcon, SunIcon, VolumeOffIcon, VolumeOnIcon } from '../components/Icons';
 import { ProfileSelector } from '../components/ProfileSelector';
 import { ServerWakeBanner } from '../components/ServerWakeBanner';
-import { createGameSocket, emitAck } from '../lib/socket';
+import { copyTextWithFallback } from '../lib/clipboard';
+import {
+  LAN_CONNECTION_CAUSES,
+  createGameSocket,
+  emitAck,
+  isLanModeConnection,
+  isLocalHostname,
+} from '../lib/socket';
 import { soundEngine } from '../lib/sound';
 import {
   loadPreferences,
@@ -29,12 +36,19 @@ export default function HomePage() {
   const [howToOpen, setHowToOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isLanError, setIsLanError] = useState(false);
+  const [lanInviteUrl, setLanInviteUrl] = useState<string | null>(null);
+  const [lanCopied, setLanCopied] = useState(false);
+  const lanInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     const loaded = loadPreferences();
     setPrefs(loaded);
     soundEngine.setEnabled(loaded.soundEnabled);
     document.documentElement.classList.toggle('dark', loaded.darkMode);
+    if (typeof window !== 'undefined' && !isLocalHostname(window.location.hostname)) {
+      setLanInviteUrl(window.location.origin);
+    }
   }, []);
 
   const updatePrefs = (next: LocalPreferences) => {
@@ -54,11 +68,12 @@ export default function HomePage() {
     }
     setBusy(true);
     setError(null);
+    setIsLanError(false);
     const socket = createGameSocket();
     try {
       await new Promise<void>((resolve, reject) => {
         const timeout = setTimeout(() => {
-          reject(new Error('Server is taking a moment to wake up. Please try again.'));
+          reject(new Error('Timed out connecting to game server.'));
         }, 12000);
         socket.once('connect', () => {
           clearTimeout(timeout);
@@ -87,6 +102,8 @@ export default function HomePage() {
       router.push(`/room/${res.data.roomCode}`);
     } catch (err) {
       socket.disconnect();
+      const lanActive = isLanModeConnection();
+      setIsLanError(lanActive);
       setError(err instanceof Error ? err.message : 'Unable to connect to server.');
       setBusy(false);
     }
@@ -142,9 +159,19 @@ export default function HomePage() {
       {error && (
         <div
           role="alert"
-          className="rounded-2xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm font-bold text-rose-800 dark:border-rose-700 dark:bg-rose-950/60 dark:text-rose-200"
+          className="space-y-1.5 rounded-2xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm font-bold text-rose-800 dark:border-rose-700 dark:bg-rose-950/60 dark:text-rose-200"
         >
-          {error}
+          <p>{error}</p>
+          {isLanError && (
+            <div className="pt-1 text-xs font-medium">
+              <p className="font-bold">Common LAN connection fixes:</p>
+              <ul className="mt-1 list-disc space-y-0.5 pl-5">
+                {LAN_CONNECTION_CAUSES.map((cause) => (
+                  <li key={cause}>{cause}</li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
       )}
 
@@ -216,6 +243,47 @@ export default function HomePage() {
                 </button>
               </div>
             </div>
+
+            {lanInviteUrl && (
+              <div className="space-y-2 rounded-2xl border border-emerald-300 bg-emerald-50/80 p-3.5 dark:border-emerald-700/60 dark:bg-emerald-950/40">
+                <p className="text-xs font-extrabold uppercase text-emerald-900 dark:text-emerald-200">
+                  Invite friends (LAN link)
+                </p>
+                <p className="text-xs font-medium text-emerald-800 dark:text-emerald-300">
+                  Share this address on the same Wi-Fi, or copy the direct room link after creating
+                  a room:
+                </p>
+                <div className="flex gap-2">
+                  <input
+                    ref={lanInputRef}
+                    type="text"
+                    readOnly
+                    aria-label="LAN game URL"
+                    value={lanInviteUrl}
+                    onFocus={(e) => {
+                      e.currentTarget.select();
+                    }}
+                    className="min-h-[44px] flex-1 rounded-xl border border-emerald-300 bg-white px-3 text-xs font-bold text-slate-900 dark:border-emerald-700 dark:bg-slate-900 dark:text-slate-100"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void copyTextWithFallback(lanInviteUrl, lanInputRef.current).then((ok) => {
+                        if (ok) {
+                          setLanCopied(true);
+                          setTimeout(() => {
+                            setLanCopied(false);
+                          }, 2000);
+                        }
+                      });
+                    }}
+                    className="min-h-[44px] cursor-pointer rounded-xl bg-emerald-700 px-4 text-xs font-black text-white hover:bg-emerald-600"
+                  >
+                    {lanCopied ? 'Copied!' : 'Copy'}
+                  </button>
+                </div>
+              </div>
+            )}
 
             <form
               onSubmit={(e) => {

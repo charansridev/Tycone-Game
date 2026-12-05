@@ -1,19 +1,26 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { getServerUrl } from '../lib/socket';
+import { LAN_CONNECTION_CAUSES, getServerUrl, isLanModeConnection } from '../lib/socket';
 
 export function ServerWakeBanner({ onReady }: { onReady?: () => void }) {
   const [status, setStatus] = useState<'checking' | 'waking' | 'ready'>('checking');
   const [attempt, setAttempt] = useState(0);
+  const [lanHint, setLanHint] = useState<{ active: boolean; serverUrl: string }>({
+    active: false,
+    serverUrl: '',
+  });
 
   useEffect(() => {
+    const serverUrl = getServerUrl();
+    setLanHint({ active: isLanModeConnection(serverUrl), serverUrl });
+
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
 
     const checkHealth = async (tries: number) => {
       try {
-        const res = await fetch(`${getServerUrl()}/health`, { cache: 'no-store' });
+        const res = await fetch(`${serverUrl}/health`, { cache: 'no-store' });
         if (res.ok) {
           if (!cancelled) {
             setStatus('ready');
@@ -22,7 +29,7 @@ export function ServerWakeBanner({ onReady }: { onReady?: () => void }) {
           return;
         }
       } catch {
-        // Server still waking up
+        // Server still waking up or unreachable
       }
       if (cancelled) return;
       setStatus('waking');
@@ -42,6 +49,32 @@ export function ServerWakeBanner({ onReady }: { onReady?: () => void }) {
   }, [onReady]);
 
   if (status === 'ready') return null;
+
+  if (status === 'waking' && lanHint.active) {
+    return (
+      <div
+        role="status"
+        aria-live="polite"
+        className="space-y-1.5 rounded-2xl border border-amber-400 bg-amber-50 px-4 py-3 text-xs text-amber-950 shadow-sm dark:border-amber-700 dark:bg-amber-950/60 dark:text-amber-100"
+      >
+        <div className="flex items-center gap-2 font-extrabold">
+          <span
+            className="inline-block h-2.5 w-2.5 animate-ping rounded-full bg-amber-500"
+            aria-hidden="true"
+          />
+          <span>
+            Trying to reach LAN server at {lanHint.serverUrl} (attempt {attempt})...
+          </span>
+        </div>
+        <p className="font-semibold">If friends cannot connect, check the most common causes:</p>
+        <ul className="list-disc space-y-0.5 pl-5 font-medium">
+          {LAN_CONNECTION_CAUSES.map((cause) => (
+            <li key={cause}>{cause}</li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
 
   return (
     <div

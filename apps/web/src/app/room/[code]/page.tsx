@@ -21,7 +21,13 @@ import { GameRoomView, formatGameEvent } from '../../../components/GameRoomView'
 import { LobbyView } from '../../../components/LobbyView';
 import { ProfileSelector } from '../../../components/ProfileSelector';
 import { ServerWakeBanner } from '../../../components/ServerWakeBanner';
-import { createGameSocket, emitAck } from '../../../lib/socket';
+import {
+  LAN_CONNECTION_CAUSES,
+  createGameSocket,
+  emitAck,
+  getServerUrl,
+  isLanModeConnection,
+} from '../../../lib/socket';
 import { soundEngine } from '../../../lib/sound';
 import {
   clearRoomSession,
@@ -44,6 +50,7 @@ export default function RoomPage() {
   const [isSpectator, setIsSpectator] = useState(false);
   const [needsProfileConfirm, setNeedsProfileConfirm] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [lanConnectError, setLanConnectError] = useState<string | null>(null);
   const [eventsLog, setEventsLog] = useState<Array<{ id: string; text: string }>>([]);
   const [latestToast, setLatestToast] = useState<string | null>(null);
   const [diceRolling, setDiceRolling] = useState(false);
@@ -202,7 +209,14 @@ export default function RoomPage() {
         router.push('/');
       });
 
+      socket.on('connect_error', (err: Error) => {
+        if (isLanModeConnection()) {
+          setLanConnectError(`Cannot reach game server at ${getServerUrl()} (${err.message}).`);
+        }
+      });
+
       socket.on('connect', () => {
+        setLanConnectError(null);
         const stored = loadRoomSession(roomCode);
         void emitAck<JoinRoomSuccess>(socket, 'room:join', {
           roomCode,
@@ -324,6 +338,17 @@ export default function RoomPage() {
           <p className="font-display text-base font-bold text-slate-900 dark:text-white">
             Entering Room {roomCode}...
           </p>
+          {lanConnectError && (
+            <div className="mt-3 space-y-1.5 rounded-2xl border border-rose-300 bg-rose-50 p-3 text-left text-xs text-rose-800 dark:border-rose-700 dark:bg-rose-950/60 dark:text-rose-200">
+              <p className="font-bold">{lanConnectError}</p>
+              <p className="font-semibold">Common LAN connection causes:</p>
+              <ul className="list-disc space-y-0.5 pl-4">
+                {LAN_CONNECTION_CAUSES.map((cause) => (
+                  <li key={cause}>{cause}</li>
+                ))}
+              </ul>
+            </div>
+          )}
           {errorMsg && (
             <div className="mt-3 space-y-3">
               <p className="text-sm font-bold text-rose-600">{errorMsg}</p>
@@ -351,6 +376,21 @@ export default function RoomPage() {
           className="fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-2xl border border-rose-400 bg-rose-600 px-4 py-2.5 text-sm font-black text-white shadow-xl"
         >
           {errorMsg}
+        </div>
+      )}
+
+      {lanConnectError && (
+        <div
+          role="alert"
+          className="mx-auto mt-3 max-w-2xl space-y-1 rounded-2xl border border-rose-300 bg-rose-50 px-4 py-3 text-xs text-rose-800 shadow-sm dark:border-rose-700 dark:bg-rose-950/70 dark:text-rose-200"
+        >
+          <p className="font-bold">{lanConnectError}</p>
+          <p className="font-semibold">Common LAN connection causes:</p>
+          <ul className="list-disc space-y-0.5 pl-4">
+            {LAN_CONNECTION_CAUSES.map((cause) => (
+              <li key={cause}>{cause}</li>
+            ))}
+          </ul>
         </div>
       )}
 

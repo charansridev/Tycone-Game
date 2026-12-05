@@ -9,7 +9,9 @@ import {
   type RoomPublicState,
   type RoomSettings,
 } from '@tycoon-yatra/shared';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { copyTextWithFallback } from '../lib/clipboard';
+import { isLocalHostname } from '../lib/socket';
 import { BoardPreview } from './BoardPreview';
 import { SlidersIcon } from './Icons';
 import { PlayerBadge } from './PlayerBadge';
@@ -38,8 +40,16 @@ export function LobbyView({
   onLeave,
 }: LobbyViewProps) {
   const [copied, setCopied] = useState(false);
+  const [lanShareUrl, setLanShareUrl] = useState<string | null>(null);
   const [botDiff, setBotDiff] = useState<BotDifficulty>('medium');
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const inviteInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && !isLocalHostname(window.location.hostname)) {
+      setLanShareUrl(`${window.location.origin}/room/${room.roomCode}`);
+    }
+  }, [room.roomCode]);
 
   const me = room.members.find((m) => m.id === playerId);
   const isHost = me?.isHost ?? false;
@@ -57,14 +67,12 @@ export function LobbyView({
       : `/room/${room.roomCode}`;
 
   const copyInvite = async () => {
-    try {
-      await navigator.clipboard.writeText(shareUrl);
+    const ok = await copyTextWithFallback(lanShareUrl ?? shareUrl, inviteInputRef.current);
+    if (ok) {
       setCopied(true);
       setTimeout(() => {
         setCopied(false);
       }, 2000);
-    } catch {
-      // Fallback ignored
     }
   };
 
@@ -105,6 +113,41 @@ export function LobbyView({
           </button>
         </div>
       </div>
+
+      {lanShareUrl && (
+        <div className="space-y-2 rounded-3xl border border-emerald-300 bg-emerald-50/90 p-4 shadow-sm dark:border-emerald-700/60 dark:bg-emerald-950/40">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-display text-sm font-bold text-emerald-950 dark:text-emerald-100">
+              Invite friends on your Wi-Fi
+            </h2>
+            <span className="rounded-lg bg-emerald-100 px-2.5 py-0.5 text-xs font-black tracking-wider text-emerald-900 dark:bg-emerald-900/60 dark:text-emerald-200">
+              Code: {room.roomCode}
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <input
+              ref={inviteInputRef}
+              type="text"
+              readOnly
+              aria-label="Invite friends link"
+              value={lanShareUrl}
+              onFocus={(e) => {
+                e.currentTarget.select();
+              }}
+              className="min-h-[44px] min-w-[200px] flex-1 rounded-xl border border-emerald-300 bg-white px-3 text-sm font-bold text-slate-900 dark:border-emerald-700 dark:bg-slate-900 dark:text-slate-100"
+            />
+            <button
+              type="button"
+              onClick={() => {
+                void copyInvite();
+              }}
+              className="min-h-[44px] cursor-pointer rounded-xl bg-emerald-700 px-4 text-sm font-black text-white hover:bg-emerald-600"
+            >
+              {copied ? 'Copied!' : 'Copy'}
+            </button>
+          </div>
+        </div>
+      )}
 
       <div className="grid gap-5 lg:grid-cols-12">
         {/* Travelers & Start */}

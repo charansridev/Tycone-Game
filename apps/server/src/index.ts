@@ -20,6 +20,7 @@ import {
   type HealthResponse,
 } from '@tycoon-yatra/shared';
 import { RoomManager, type RoomManagerOptions } from './rooms/RoomManager.js';
+import { createCorsOriginDelegate, isLanModeEnabled, parseAllowedOrigins } from './utils/cors.js';
 import { SocketRateLimiter } from './utils/rateLimit.js';
 
 dotenv.config();
@@ -38,6 +39,7 @@ function replyAck(
 
 export interface AppServerOptions extends RoomManagerOptions {
   clientOrigin?: string;
+  lanMode?: boolean;
 }
 
 export function createAppServer(optionsOrOrigin: AppServerOptions | string = {}): {
@@ -45,21 +47,21 @@ export function createAppServer(optionsOrOrigin: AppServerOptions | string = {})
   httpServer: http.Server;
   io: Server;
   roomManager: RoomManager;
+  lanMode: boolean;
   close: () => Promise<void>;
 } {
   const opts: AppServerOptions =
     typeof optionsOrOrigin === 'string' ? { clientOrigin: optionsOrOrigin } : optionsOrOrigin;
 
   const clientOrigin = opts.clientOrigin ?? process.env.CLIENT_ORIGIN ?? 'http://localhost:3000';
+  const lanMode = opts.lanMode ?? isLanModeEnabled(process.env.LAN_MODE);
   const app = express();
-  const origins = clientOrigin
-    .split(',')
-    .map((o) => o.trim())
-    .filter(Boolean);
+  const origins = parseAllowedOrigins(clientOrigin);
+  const corsOrigin = createCorsOriginDelegate({ lanMode, allowedOrigins: origins });
 
   app.use(
     cors({
-      origin: origins,
+      origin: corsOrigin,
       credentials: true,
     }),
   );
@@ -77,7 +79,7 @@ export function createAppServer(optionsOrOrigin: AppServerOptions | string = {})
   const httpServer = http.createServer(app);
   const io = new Server(httpServer, {
     cors: {
-      origin: origins,
+      origin: corsOrigin,
       methods: ['GET', 'POST'],
       credentials: true,
     },
@@ -286,7 +288,7 @@ export function createAppServer(optionsOrOrigin: AppServerOptions | string = {})
     }
   };
 
-  return { app, httpServer, io, roomManager, close };
+  return { app, httpServer, io, roomManager, lanMode, close };
 }
 
 const isEntrypoint =
@@ -296,8 +298,11 @@ const isEntrypoint =
 
 if (isEntrypoint) {
   const port = Number(process.env.PORT ?? 4000);
-  const { httpServer } = createAppServer();
-  httpServer.listen(port, () => {
-    console.log(`${APP_NAME} server listening on http://localhost:${port}`);
+  const host = process.env.HOST ?? '0.0.0.0';
+  const { httpServer, lanMode } = createAppServer();
+  httpServer.listen(port, host, () => {
+    console.log(
+      `${APP_NAME} server listening on http://${host}:${port} (LAN_MODE=${lanMode ? 'true' : 'false'})`,
+    );
   });
 }

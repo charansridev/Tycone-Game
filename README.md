@@ -38,16 +38,28 @@ pnpm dev
 
 ## Scripts
 
+- `pnpm dev:lan` / `pnpm start:lan` — Run server + web together for local Wi-Fi / hotspot multiplayer with a terminal QR code
 - `pnpm build` — Build `@tycoon-yatra/shared`, `@tycoon-yatra/server`, and `@tycoon-yatra/web`
 - `pnpm test` — Run all Vitest suites (including 1,000-game fuzz test and Socket.IO integration tests)
 - `pnpm --filter @tycoon-yatra/web test:e2e` — Run Playwright two-player browser smoke test
 - `pnpm edition:validate` — Validate all JSON board editions in `packages/shared/editions/`
 - `pnpm lint` / `pnpm typecheck` / `pnpm format:check` — Static verification
 
+## Play on your local network
+
+Want to host Tycoon Yatra on your laptop so friends on the same Wi-Fi or phone hotspot can join from their phones? Run:
+
+```bash
+pnpm start:lan
+```
+
+It prints your local network link and a scannable QR code in the terminal. See [LAN Play Guide](docs/LAN.md) for firewall setup, hotspot tips, and troubleshooting.
+
 ## Documentation
 
 - [Rules Reference](docs/RULES.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Adding an Edition](docs/ADD_AN_EDITION.md)
+- [LAN Play Guide](docs/LAN.md)
 - [Deployment Guide (Render + Vercel)](docs/DEPLOY.md)
 - [Credits & Licenses](docs/CREDITS.md)

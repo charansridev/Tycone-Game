@@ -10,6 +10,8 @@
     "dev": "pnpm -r --parallel dev",
     "dev:server": "pnpm --filter @tycoon-yatra/server dev",
     "dev:web": "pnpm --filter @tycoon-yatra/web dev",
+    "start:lan": "node scripts/run-lan.mjs start",
+    "dev:lan": "node scripts/run-lan.mjs dev",
     "build": "pnpm --filter @tycoon-yatra/shared build && pnpm --filter @tycoon-yatra/server build && pnpm --filter @tycoon-yatra/web build",
     "test": "pnpm -r test",
     "lint": "pnpm -r lint",
@@ -23,6 +25,7 @@
     "@eslint/js": "^9.21.0",
     "eslint": "^9.21.0",
     "prettier": "^3.5.3",
+    "qrcode-terminal": "^0.12.0",
     "typescript": "^5.8.2",
     "typescript-eslint": "^8.26.0"
   }
