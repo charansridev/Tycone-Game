@@ -11,7 +11,7 @@ import {
 } from '@tycoon-yatra/shared';
 import { useEffect, useRef, useState } from 'react';
 import { copyTextWithFallback } from '../lib/clipboard';
-import { isLocalHostname } from '../lib/socket';
+import { fetchServerLanInfo, isLocalHostname, resolveShareOrigin } from '../lib/socket';
 import { BoardPreview } from './BoardPreview';
 import { SlidersIcon } from './Icons';
 import { PlayerBadge } from './PlayerBadge';
@@ -40,15 +40,36 @@ export function LobbyView({
   onLeave,
 }: LobbyViewProps) {
   const [copied, setCopied] = useState(false);
-  const [lanShareUrl, setLanShareUrl] = useState<string | null>(null);
+  const [lanShareOrigin, setLanShareOrigin] = useState<string | null>(null);
+  const [serverLanIp, setServerLanIp] = useState<string | null>(null);
   const [botDiff, setBotDiff] = useState<BotDifficulty>('medium');
   const [showAdvanced, setShowAdvanced] = useState(false);
   const inviteInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
-    if (typeof window !== 'undefined' && !isLocalHostname(window.location.hostname)) {
-      setLanShareUrl(`${window.location.origin}/room/${room.roomCode}`);
+    if (typeof window === 'undefined') return;
+    if (!isLocalHostname(window.location.hostname)) {
+      setLanShareOrigin(window.location.origin);
+      return;
     }
+
+    let cancelled = false;
+    void fetchServerLanInfo().then((info) => {
+      if (cancelled || !info.lanMode || !info.lanIp) return;
+      setServerLanIp(info.lanIp);
+      setLanShareOrigin(
+        resolveShareOrigin({
+          currentOrigin: window.location.origin,
+          currentHostname: window.location.hostname,
+          currentProtocol: window.location.protocol,
+          currentPort: window.location.port,
+          lanIp: info.lanIp,
+        }),
+      );
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [room.roomCode]);
 
   const me = room.members.find((m) => m.id === playerId);
@@ -61,10 +82,19 @@ export function LobbyView({
   const allOthersReady = room.members.filter((m) => !m.isHost && !m.isBot).every((m) => m.ready);
   const canStart = room.members.length >= 2 && (allOthersReady || room.settings.fillBots);
 
-  const shareUrl =
-    typeof window !== 'undefined'
-      ? `${window.location.origin}/room/${room.roomCode}`
-      : `/room/${room.roomCode}`;
+  const shareOrigin =
+    lanShareOrigin ??
+    (typeof window !== 'undefined'
+      ? resolveShareOrigin({
+          currentOrigin: window.location.origin,
+          currentHostname: window.location.hostname,
+          currentProtocol: window.location.protocol,
+          currentPort: window.location.port,
+          lanIp: serverLanIp,
+        })
+      : '');
+  const shareUrl = `${shareOrigin}/room/${room.roomCode}`;
+  const lanShareUrl = lanShareOrigin ? `${lanShareOrigin}/room/${room.roomCode}` : null;
 
   const copyInvite = async () => {
     const ok = await copyTextWithFallback(lanShareUrl ?? shareUrl, inviteInputRef.current);

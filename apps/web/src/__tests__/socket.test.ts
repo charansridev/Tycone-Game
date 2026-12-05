@@ -4,6 +4,7 @@ import {
   isLocalHostname,
   isPrivateNetworkHostname,
   resolveServerUrl,
+  resolveShareOrigin,
 } from '../lib/socket';
 
 describe('web server URL resolution', () => {
@@ -72,5 +73,37 @@ describe('web server URL resolution', () => {
 
     expect(isLanModeConnection('http://192.168.1.23:4000')).toBe(true);
     expect(isLanModeConnection('https://tycoon-yatra.onrender.com')).toBe(false);
+  });
+
+  it('resolves LAN invite share origins even when host opened localhost', () => {
+    expect(
+      resolveShareOrigin({
+        currentOrigin: 'http://localhost:3000',
+        currentHostname: 'localhost',
+        currentProtocol: 'http:',
+        currentPort: '3000',
+        lanIp: '10.1.0.62',
+      }),
+    ).toBe('http://10.1.0.62:3000');
+
+    expect(
+      resolveShareOrigin({
+        currentOrigin: 'http://10.1.0.62:3000',
+        currentHostname: '10.1.0.62',
+        currentProtocol: 'http:',
+        currentPort: '3000',
+        lanIp: '192.168.1.99',
+      }),
+    ).toBe('http://10.1.0.62:3000');
+
+    expect(
+      resolveShareOrigin({
+        currentOrigin: 'http://localhost:3000',
+        currentHostname: 'localhost',
+        currentProtocol: 'http:',
+        currentPort: '3000',
+        lanIp: null,
+      }),
+    ).toBe('http://localhost:3000');
   });
 });

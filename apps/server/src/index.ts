@@ -21,6 +21,7 @@ import {
 } from '@tycoon-yatra/shared';
 import { RoomManager, type RoomManagerOptions } from './rooms/RoomManager.js';
 import { createCorsOriginDelegate, isLanModeEnabled, parseAllowedOrigins } from './utils/cors.js';
+import { detectServerLanIps } from './utils/network.js';
 import { SocketRateLimiter } from './utils/rateLimit.js';
 
 dotenv.config();
@@ -72,6 +73,7 @@ export function createAppServer(optionsOrOrigin: AppServerOptions | string = {})
       ok: true,
       service: `${APP_NAME} Server`,
       version: '0.1.0',
+      ...(lanMode ? { lanMode: true, lanIps: detectServerLanIps() } : {}),
     };
     res.json(payload);
   });

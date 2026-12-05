@@ -17,8 +17,10 @@ import {
   LAN_CONNECTION_CAUSES,
   createGameSocket,
   emitAck,
+  fetchServerLanInfo,
   isLanModeConnection,
   isLocalHostname,
+  resolveShareOrigin,
 } from '../lib/socket';
 import { soundEngine } from '../lib/sound';
 import {
@@ -46,9 +48,28 @@ export default function HomePage() {
     setPrefs(loaded);
     soundEngine.setEnabled(loaded.soundEnabled);
     document.documentElement.classList.toggle('dark', loaded.darkMode);
-    if (typeof window !== 'undefined' && !isLocalHostname(window.location.hostname)) {
+    if (typeof window === 'undefined') return;
+    if (!isLocalHostname(window.location.hostname)) {
       setLanInviteUrl(window.location.origin);
+      return;
     }
+
+    let cancelled = false;
+    void fetchServerLanInfo().then((info) => {
+      if (cancelled || !info.lanMode || !info.lanIp) return;
+      setLanInviteUrl(
+        resolveShareOrigin({
+          currentOrigin: window.location.origin,
+          currentHostname: window.location.hostname,
+          currentProtocol: window.location.protocol,
+          currentPort: window.location.port,
+          lanIp: info.lanIp,
+        }),
+      );
+    });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const updatePrefs = (next: LocalPreferences) => {

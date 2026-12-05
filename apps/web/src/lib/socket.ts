@@ -101,6 +101,50 @@ export function isLanModeConnection(serverUrl: string = getServerUrl()): boolean
   return false;
 }
 
+export interface ResolveShareOriginOptions {
+  currentOrigin?: string;
+  currentHostname?: string;
+  currentProtocol?: string;
+  currentPort?: string;
+  lanIp?: string | null;
+}
+
+export function resolveShareOrigin(options: ResolveShareOriginOptions = {}): string {
+  const host = options.currentHostname?.trim();
+  const origin = options.currentOrigin?.trim();
+  const lanIp = options.lanIp?.trim();
+
+  if (host && !isLocalHostname(host) && origin) {
+    return origin;
+  }
+
+  if (lanIp) {
+    const protocol = options.currentProtocol === 'https:' ? 'https:' : 'http:';
+    const portSuffix = options.currentPort ? `:${options.currentPort}` : '';
+    return `${protocol}//${formatHostForUrl(lanIp)}${portSuffix}`;
+  }
+
+  return origin || 'http://localhost:3000';
+}
+
+export interface ServerLanInfo {
+  lanMode: boolean;
+  lanIp: string | null;
+}
+
+export async function fetchServerLanInfo(): Promise<ServerLanInfo> {
+  try {
+    const res = await fetch(`${getServerUrl()}/health`, { cache: 'no-store' });
+    if (!res.ok) return { lanMode: false, lanIp: null };
+    const data = (await res.json()) as { lanMode?: boolean; lanIps?: string[] };
+    const lanMode = Boolean(data.lanMode);
+    const lanIp = lanMode && Array.isArray(data.lanIps) ? (data.lanIps[0] ?? null) : null;
+    return { lanMode, lanIp };
+  } catch {
+    return { lanMode: false, lanIp: null };
+  }
+}
+
 export function createGameSocket(): Socket {
   return io(getServerUrl(), {
     transports: ['websocket', 'polling'],

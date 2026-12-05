@@ -5,6 +5,8 @@ export const HealthResponseSchema = z.object({
   ok: z.literal(true),
   service: z.string(),
   version: z.string(),
+  lanMode: z.boolean().optional(),
+  lanIps: z.array(z.string()).optional(),
 });
 
 export type HealthResponse = z.infer<typeof HealthResponseSchema>;
