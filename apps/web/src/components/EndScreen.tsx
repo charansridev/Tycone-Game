@@ -1,6 +1,7 @@
 'use client';
 
 import { calculateNetWorth, type GameState } from '@tycoon-yatra/shared';
+import { PlayerBadge } from './PlayerBadge';
 
 interface EndScreenProps {
   state: GameState;
@@ -53,8 +54,14 @@ export function EndScreen({ state, isHost, onRematch, onLeave }: EndScreenProps)
         <p className="text-xs font-extrabold uppercase tracking-widest text-amber-600 dark:text-amber-400">
           {state.winReason === 'ROUND_LIMIT' ? 'Round Limit Reached' : 'Last Traveler Standing'}
         </p>
-        <div className="mt-2 text-5xl" aria-hidden="true">
-          {winner?.avatar ?? '🏆'}
+        <div className="mt-3 flex justify-center">
+          {winner ? (
+            <PlayerBadge name={winner.name} color={winner.color} size="lg" />
+          ) : (
+            <span className="text-4xl" aria-hidden="true">
+              🏆
+            </span>
+          )}
         </div>
         <h1 className="mt-2 text-3xl font-black text-slate-900 dark:text-white">
           {winner ? `${winner.name} Wins!` : 'Match Complete'}
@@ -111,11 +118,9 @@ export function EndScreen({ state, isHost, onRematch, onLeave }: EndScreenProps)
                   .join(' ');
                 return (
                   <tr key={player.id}>
-                    <td className="px-4 py-3 font-bold">
-                      <span className="mr-2" aria-hidden="true">
-                        {player.avatar}
-                      </span>
-                      {player.name}
+                    <td className="flex items-center gap-2 px-4 py-3 font-bold">
+                      <PlayerBadge name={player.name} color={player.color} size="xs" />
+                      <span>{player.name}</span>
                       {player.bankrupt && (
                         <span className="ml-2 rounded bg-rose-100 px-1.5 py-0.5 text-[10px] text-rose-700 dark:bg-rose-950 dark:text-rose-200">
                           Bankrupt

@@ -1,15 +1,16 @@
 'use client';
 
-import type {
-  BotDifficulty,
-  ChatMessage,
-  EmojiReaction,
-  GameAction,
-  GameEvent,
-  GameState,
-  JoinRoomSuccess,
-  RoomPublicState,
-  RoomSettings,
+import {
+  BOARD_TILE_COUNT,
+  type BotDifficulty,
+  type ChatMessage,
+  type EmojiReaction,
+  type GameAction,
+  type GameEvent,
+  type GameState,
+  type JoinRoomSuccess,
+  type RoomPublicState,
+  type RoomSettings,
 } from '@tycoon-yatra/shared';
 import { useParams, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -46,11 +47,13 @@ export default function RoomPage() {
   const [eventsLog, setEventsLog] = useState<Array<{ id: string; text: string }>>([]);
   const [latestToast, setLatestToast] = useState<string | null>(null);
   const [diceRolling, setDiceRolling] = useState(false);
+  const [displayedPositions, setDisplayedPositions] = useState<Record<string, number>>({});
   const [floatingDeltas, setFloatingDeltas] = useState<FloatingDelta[]>([]);
   const [reactions, setReactions] = useState<EmojiReaction[]>([]);
 
   const socketRef = useRef<Socket | null>(null);
   const eventSeqRef = useRef(0);
+  const hopTimersRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
 
   useEffect(() => {
     const loaded = loadPreferences();
@@ -74,9 +77,26 @@ export default function RoomPage() {
     }, 1700);
   }, []);
 
+  const animateTokenHop = useCallback((pid: string, from: number, to: number, steps: number) => {
+    if (steps <= 0 || steps > 12) {
+      setDisplayedPositions((prev) => ({ ...prev, [pid]: to }));
+      return;
+    }
+    for (let s = 1; s <= steps; s++) {
+      const targetTile = (from + s) % BOARD_TILE_COUNT;
+      const t = setTimeout(() => {
+        setDisplayedPositions((prev) => ({ ...prev, [pid]: targetTile }));
+        soundEngine.playHop();
+      }, s * 105);
+      hopTimersRef.current.push(t);
+    }
+  }, []);
+
   const handleIncomingEvents = useCallback(
     (events: GameEvent[], nextState: GameState) => {
       const formatted: Array<{ id: string; text: string }> = [];
+      let hadMoveEvent = false;
+
       for (const ev of events) {
         eventSeqRef.current += 1;
         const text = formatGameEvent(ev, nextState);
@@ -89,7 +109,10 @@ export default function RoomPage() {
           soundEngine.playDiceRoll();
           setTimeout(() => {
             setDiceRolling(false);
-          }, 480);
+          }, 560);
+        } else if (ev.type === 'PLAYER_MOVED') {
+          hadMoveEvent = true;
+          animateTokenHop(ev.playerId, ev.from, ev.to, ev.steps);
         } else if (ev.type === 'PASSED_START') {
           soundEngine.playCashGain();
           pushFloatingDelta(ev.playerId, ev.amount);
@@ -112,13 +135,21 @@ export default function RoomPage() {
         }
       }
 
+      if (!hadMoveEvent) {
+        const synced: Record<string, number> = {};
+        for (const p of Object.values(nextState.players)) {
+          synced[p.id] = p.position;
+        }
+        setDisplayedPositions(synced);
+      }
+
       if (formatted.length > 0) {
         setEventsLog((prev) => [...prev, ...formatted].slice(-120));
         const last = formatted[formatted.length - 1];
         if (last) setLatestToast(last.text);
       }
     },
-    [pushFloatingDelta],
+    [animateTokenHop, pushFloatingDelta],
   );
 
   const connectAndJoin = useCallback(
@@ -137,6 +168,12 @@ export default function RoomPage() {
         setGameState(payload.state);
         if (payload.events.length > 0) {
           handleIncomingEvents(payload.events, payload.state);
+        } else {
+          const synced: Record<string, number> = {};
+          for (const p of Object.values(payload.state.players)) {
+            synced[p.id] = p.position;
+          }
+          setDisplayedPositions(synced);
         }
       });
 
@@ -202,6 +239,8 @@ export default function RoomPage() {
       setNeedsProfileConfirm(true);
     }
     return () => {
+      for (const t of hopTimersRef.current) clearTimeout(t);
+      hopTimersRef.current = [];
       socketRef.current?.disconnect();
       socketRef.current = null;
     };
@@ -234,12 +273,12 @@ export default function RoomPage() {
     return (
       <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-4 p-4">
         <ServerWakeBanner />
-        <div className="rounded-3xl border-2 border-amber-300 bg-white p-6 shadow-xl dark:border-slate-700 dark:bg-slate-900">
-          <h1 className="mb-1 text-2xl font-black text-slate-900 dark:text-white">
+        <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900">
+          <h1 className="font-display mb-1 text-2xl font-bold text-slate-900 dark:text-white">
             Join Room {roomCode}
           </h1>
           <p className="mb-4 text-xs text-slate-600 dark:text-slate-300">
-            Pick your traveler name and token before boarding.
+            Pick your traveler name and color before boarding.
           </p>
           <ProfileSelector
             profile={prefs.profile}
@@ -248,7 +287,7 @@ export default function RoomPage() {
             }}
           />
           {errorMsg && (
-            <p className="mt-3 rounded-xl bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700">
+            <p className="mt-3 rounded-xl bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 dark:bg-rose-950/60 dark:text-rose-200">
               {errorMsg}
             </p>
           )}
@@ -258,7 +297,7 @@ export default function RoomPage() {
               onClick={() => {
                 router.push('/');
               }}
-              className="min-h-[44px] rounded-xl border border-slate-300 px-4 text-sm font-bold dark:border-slate-700"
+              className="min-h-[44px] cursor-pointer rounded-xl border border-slate-300 px-4 text-sm font-bold dark:border-slate-700"
             >
               Back
             </button>
@@ -267,7 +306,7 @@ export default function RoomPage() {
               onClick={() => {
                 connectAndJoin(prefs.profile);
               }}
-              className="min-h-[44px] flex-1 rounded-xl bg-amber-500 px-4 text-sm font-black text-slate-950 hover:bg-amber-400"
+              className="min-h-[44px] flex-1 cursor-pointer rounded-xl bg-amber-500 px-4 text-sm font-black text-slate-950 hover:bg-amber-400"
             >
               Join Room
             </button>
@@ -282,7 +321,7 @@ export default function RoomPage() {
       <main className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center gap-4 p-4 text-center">
         <ServerWakeBanner />
         <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-md dark:border-slate-800 dark:bg-slate-900">
-          <p className="text-base font-black text-slate-900 dark:text-white">
+          <p className="font-display text-base font-bold text-slate-900 dark:text-white">
             Entering Room {roomCode}...
           </p>
           {errorMsg && (
@@ -293,7 +332,7 @@ export default function RoomPage() {
                 onClick={() => {
                   router.push('/');
                 }}
-                className="min-h-[44px] rounded-xl bg-amber-500 px-4 text-sm font-black text-slate-950"
+                className="min-h-[44px] cursor-pointer rounded-xl bg-amber-500 px-4 text-sm font-black text-slate-950"
               >
                 Return Home
               </button>
@@ -357,6 +396,7 @@ export default function RoomPage() {
           eventsLog={eventsLog}
           latestToast={latestToast}
           diceRolling={diceRolling}
+          displayedPositions={displayedPositions}
           floatingDeltas={floatingDeltas}
           reactions={reactions}
           boardTilt={prefs.boardTilt}

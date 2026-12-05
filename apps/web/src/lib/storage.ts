@@ -1,4 +1,4 @@
-import { PLAYER_COLORS, TOKEN_AVATARS, type PlayerProfile } from '@tycoon-yatra/shared';
+import { PLAYER_COLORS, type PlayerProfile } from '@tycoon-yatra/shared';
 
 export interface LocalPreferences {
   profile: PlayerProfile;
@@ -13,7 +13,7 @@ const SESSION_PREFIX = 'tycoon_yatra_session_';
 const DEFAULT_PREFS: LocalPreferences = {
   profile: {
     name: 'Traveler',
-    avatar: TOKEN_AVATARS[0],
+    avatar: 'TR',
     color: PLAYER_COLORS[0],
   },
   soundEnabled: true,

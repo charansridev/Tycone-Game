@@ -6,6 +6,7 @@ import {
   type GameAction,
   type GameState,
 } from '@tycoon-yatra/shared';
+import { PlayerBadge } from './PlayerBadge';
 
 interface PropertyModalProps {
   tile: BoardTile | null;
@@ -96,7 +97,7 @@ export function PropertyModal({
             <div className="flex items-center justify-between rounded-2xl border border-slate-200 px-4 py-2.5 dark:border-slate-700">
               <span className="font-bold text-slate-600 dark:text-slate-300">Owner</span>
               <span className="flex items-center gap-2 font-extrabold text-slate-900 dark:text-white">
-                <span aria-hidden="true">{owner.avatar}</span>
+                <PlayerBadge name={owner.name} color={owner.color} size="xs" />
                 <span>{owner.name}</span>
                 {prop?.mortgaged && (
                   <span className="rounded bg-rose-100 px-2 py-0.5 text-xs text-rose-700 dark:bg-rose-900/50 dark:text-rose-200">

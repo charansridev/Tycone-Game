@@ -1,0 +1,132 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+
+interface AnimatedDiceProps {
+  lastDice: [number, number] | null;
+  rolling: boolean;
+  canRollClick?: boolean;
+  onRollClick?: () => void;
+}
+
+const PIP_MAP: Record<number, number[]> = {
+  1: [4],
+  2: [0, 8],
+  3: [0, 4, 8],
+  4: [0, 2, 6, 8],
+  5: [0, 2, 4, 6, 8],
+  6: [0, 2, 3, 5, 6, 8],
+};
+
+function DieCube({
+  value,
+  rolling,
+  justLanded,
+}: {
+  value: number;
+  rolling: boolean;
+  justLanded: boolean;
+}) {
+  const pips = PIP_MAP[value] ?? [4];
+  return (
+    <div
+      aria-label={`Die showing ${value}`}
+      className={`relative grid h-14 w-14 grid-cols-3 grid-rows-3 gap-1 rounded-2xl border-2 border-slate-200 bg-gradient-to-br from-white via-slate-50 to-slate-200 p-2 shadow-[0_6px_0_rgba(15,23,42,0.18),0_10px_20px_rgba(0,0,0,0.2)] transition-transform dark:border-amber-400/35 dark:from-slate-800 dark:via-slate-800 dark:to-slate-900 dark:shadow-[0_6px_0_rgba(2,6,23,0.9),0_10px_22px_rgba(0,0,0,0.45)] sm:h-16 sm:w-16 sm:p-2.5 ${
+        rolling ? 'animate-dice-roll' : justLanded ? 'animate-dice-land' : ''
+      }`}
+    >
+      {Array.from({ length: 9 }).map((_, idx) => {
+        const active = pips.includes(idx);
+        return (
+          <span
+            key={idx}
+            className={`rounded-full transition-opacity duration-75 ${
+              active
+                ? value === 1
+                  ? 'bg-rose-500 shadow-inner dark:bg-amber-400'
+                  : 'bg-slate-900 shadow-inner dark:bg-amber-400'
+                : 'opacity-0'
+            }`}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
+export function AnimatedDice({
+  lastDice,
+  rolling,
+  canRollClick = false,
+  onRollClick,
+}: AnimatedDiceProps) {
+  const [displayDice, setDisplayDice] = useState<[number, number]>(lastDice ?? [1, 6]);
+  const [justLanded, setJustLanded] = useState(false);
+
+  useEffect(() => {
+    if (!rolling) {
+      if (lastDice) {
+        setDisplayDice(lastDice);
+        setJustLanded(true);
+        const timer = setTimeout(() => {
+          setJustLanded(false);
+        }, 320);
+        return () => {
+          clearTimeout(timer);
+        };
+      }
+      return;
+    }
+
+    const iv = setInterval(() => {
+      setDisplayDice([Math.floor(Math.random() * 6) + 1, Math.floor(Math.random() * 6) + 1]);
+    }, 75);
+
+    return () => {
+      clearInterval(iv);
+    };
+  }, [rolling, lastDice]);
+
+  const d1 = displayDice[0];
+  const d2 = displayDice[1];
+  const sum = d1 + d2;
+  const isDoubles = !rolling && lastDice !== null && lastDice[0] === lastDice[1];
+
+  const inner = (
+    <div className="flex flex-col items-center gap-2">
+      <div className="flex items-center gap-3 sm:gap-4">
+        <DieCube value={d1} rolling={rolling} justLanded={justLanded} />
+        <DieCube value={d2} rolling={rolling} justLanded={justLanded} />
+      </div>
+      {lastDice && !rolling && (
+        <div
+          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-0.5 text-xs font-extrabold shadow-sm ${
+            isDoubles
+              ? 'bg-amber-400 text-slate-950'
+              : 'bg-white/90 text-slate-800 dark:bg-slate-800 dark:text-slate-100'
+          }`}
+        >
+          <span>
+            {d1} + {d2} = {sum}
+          </span>
+          {isDoubles && <span className="uppercase tracking-wide">· Doubles!</span>}
+        </div>
+      )}
+    </div>
+  );
+
+  if (canRollClick && onRollClick) {
+    return (
+      <button
+        type="button"
+        onClick={onRollClick}
+        aria-label="Click dice to roll"
+        className="cursor-pointer rounded-3xl p-2 transition hover:scale-105 focus:outline-none focus:ring-2 focus:ring-amber-400"
+      >
+        {inner}
+      </button>
+    );
+  }
+
+  return inner;
+}

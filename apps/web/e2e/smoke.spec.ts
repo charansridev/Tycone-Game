@@ -17,7 +17,7 @@ async function playOneTurn(pages: [Page, Page]): Promise<void> {
   if (!activePage) return;
 
   // Roll and handle optional doubles or Buy decision until End Turn is clicked
-  for (let step = 0; step < 6; step++) {
+  for (let step = 0; step < 10; step++) {
     const rollBtn = activePage.getByRole('button', { name: 'Roll Dice' });
     const buyBtn = activePage.getByRole('button', { name: /^Buy \(/ });
     const endBtn = activePage.getByRole('button', { name: 'End Turn' });
@@ -28,15 +28,15 @@ async function playOneTurn(pages: [Page, Page]): Promise<void> {
     }
     if (await buyBtn.isVisible()) {
       await buyBtn.click();
-      await activePage.waitForTimeout(200);
+      await activePage.waitForTimeout(300);
       continue;
     }
     if (await rollBtn.isVisible()) {
       await rollBtn.click();
-      await activePage.waitForTimeout(400);
+      await activePage.waitForTimeout(600);
       continue;
     }
-    await activePage.waitForTimeout(250);
+    await activePage.waitForTimeout(300);
   }
 
   // Verify the other player now gets Roll Dice

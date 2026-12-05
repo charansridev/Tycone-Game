@@ -12,6 +12,19 @@ import {
 } from '@tycoon-yatra/shared';
 import { useState, type SyntheticEvent } from 'react';
 import { GameBoard, type FloatingDelta } from './GameBoard';
+import {
+  BriefcaseIcon,
+  ChatIcon,
+  CubeIcon,
+  ListIcon,
+  LogOutIcon,
+  MoonIcon,
+  SunIcon,
+  SwapIcon,
+  VolumeOffIcon,
+  VolumeOnIcon,
+} from './Icons';
+import { PlayerBadge } from './PlayerBadge';
 import { PropertyModal } from './PropertyModal';
 import { TradeModal } from './TradeModal';
 
@@ -23,6 +36,7 @@ interface GameRoomViewProps {
   eventsLog: Array<{ id: string; text: string }>;
   latestToast: string | null;
   diceRolling: boolean;
+  displayedPositions: Record<string, number>;
   floatingDeltas: FloatingDelta[];
   reactions: EmojiReaction[];
   boardTilt: boolean;
@@ -102,6 +116,7 @@ export function GameRoomView({
   eventsLog,
   latestToast,
   diceRolling,
+  displayedPositions,
   floatingDeltas,
   reactions,
   boardTilt,
@@ -125,12 +140,10 @@ export function GameRoomView({
   const currentId = getCurrentPlayerId(state);
   const me = state.players[playerId];
 
-  // Incoming & outgoing pending trades
   const myPendingTrades = Object.values(state.pendingTrades).filter(
     (t) => t.status === 'PENDING' && (t.toPlayerId === playerId || t.fromPlayerId === playerId),
   );
 
-  // Owned properties grouped by country/special
   const myOwnedIndices = Object.entries(state.ownership)
     .filter(([, prop]) => prop.ownerId === playerId)
     .map(([idx]) => Number(idx))
@@ -147,77 +160,87 @@ export function GameRoomView({
   };
 
   return (
-    <div className="mx-auto max-w-[1440px] space-y-3 p-2 sm:p-4">
-      {/* Top Bar + Player Strip */}
-      <header className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-2 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex items-center gap-2">
-          <span className="text-base font-black text-slate-900 dark:text-white">
-            Tycoon Yatra · {room.roomCode}
+    <div className="mx-auto max-w-[1400px] space-y-3 p-2 sm:p-4">
+      {/* Slim Header */}
+      <header className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-2 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex items-center gap-2.5">
+          <span className="font-display text-lg font-bold text-slate-900 dark:text-white">
+            Tycoon Yatra
+          </span>
+          <span className="rounded-lg bg-slate-100 px-2.5 py-0.5 text-xs font-extrabold tracking-wider text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+            {room.roomCode}
           </span>
           {isSpectator && (
-            <span className="rounded-full bg-slate-200 px-2.5 py-0.5 text-xs font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+            <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-800 dark:bg-amber-900/50 dark:text-amber-200">
               Spectator
             </span>
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={onToggleBoardTilt}
-            className="min-h-[44px] rounded-xl border border-slate-200 px-3 text-xs font-bold hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
+            aria-pressed={boardTilt}
+            aria-label="Toggle 3D board tilt"
+            className={`flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition ${
+              boardTilt
+                ? 'border-emerald-500/50 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200'
+                : 'border-slate-200 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800'
+            }`}
           >
-            {boardTilt ? '3D Tilt: On' : '3D Tilt: Off'}
+            <CubeIcon />
+            <span className="hidden sm:inline">3D</span>
           </button>
           <button
             type="button"
             onClick={onToggleSound}
             aria-label={soundEnabled ? 'Mute sound' : 'Enable sound'}
-            className="min-h-[44px] rounded-xl border border-slate-200 px-3 text-xs font-bold hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
+            className="flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
           >
-            {soundEnabled ? '🔊 Sound' : '🔇 Muted'}
+            {soundEnabled ? <VolumeOnIcon /> : <VolumeOffIcon />}
           </button>
           <button
             type="button"
             onClick={onToggleDarkMode}
-            aria-label="Toggle dark mode"
-            className="min-h-[44px] rounded-xl border border-slate-200 px-3 text-xs font-bold hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
+            aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+            className="flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
           >
-            {darkMode ? '☀️ Light' : '🌙 Dark'}
+            {darkMode ? <SunIcon /> : <MoonIcon />}
           </button>
           <button
             type="button"
             onClick={onLeave}
-            className="min-h-[44px] rounded-xl bg-slate-100 px-3 text-xs font-bold text-slate-800 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200"
+            className="flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-xl bg-slate-100 px-3 text-xs font-bold text-slate-800 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
           >
-            Leave
+            <LogOutIcon />
+            <span>Leave</span>
           </button>
         </div>
       </header>
 
-      {/* Player Strip */}
+      {/* Player Strip with Live Location */}
       <div className="flex gap-2 overflow-x-auto pb-1">
         {state.turnOrder.map((pid) => {
           const p = state.players[pid];
           if (!p) return null;
           const isActive = pid === currentId;
+          const posIdx = displayedPositions[pid] ?? p.position;
+          const locName = state.edition.tiles[posIdx]?.name ?? 'Start';
           return (
             <div
               key={pid}
-              className={`flex min-w-[155px] shrink-0 items-center justify-between gap-2 rounded-2xl border-2 px-3 py-2 transition ${
+              style={{
+                borderColor: isActive ? p.color : undefined,
+              }}
+              className={`flex min-w-[175px] shrink-0 items-center justify-between gap-2 rounded-2xl border-2 px-3 py-2 transition ${
                 isActive
-                  ? 'border-amber-500 bg-amber-50 shadow-sm dark:bg-amber-950/40'
+                  ? 'bg-amber-50/90 shadow-md dark:bg-slate-800'
                   : 'border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900'
-              } ${p.bankrupt ? 'opacity-50' : ''}`}
+              } ${p.bankrupt ? 'opacity-45' : ''}`}
             >
-              <div className="flex items-center gap-2 min-w-0">
-                <span
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 text-lg"
-                  style={{ borderColor: p.color }}
-                  aria-hidden="true"
-                >
-                  {p.avatar}
-                </span>
+              <div className="flex items-center gap-2.5 min-w-0">
+                <PlayerBadge name={p.name} color={p.color} size="md" />
                 <div className="min-w-0">
                   <p className="truncate text-xs font-extrabold text-slate-900 dark:text-white">
                     {p.name}
@@ -227,11 +250,22 @@ export function GameRoomView({
                     {sym}
                     {p.cash}
                   </p>
+                  <p className="truncate text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                    At {locName}
+                  </p>
                 </div>
               </div>
               <div className="flex flex-col items-end gap-0.5 text-[10px] font-bold">
+                {isActive && (
+                  <span
+                    className="rounded-full px-2 py-0.5 text-[9px] font-black uppercase text-white"
+                    style={{ backgroundColor: p.color }}
+                  >
+                    Turn
+                  </span>
+                )}
                 {p.inTimeout && (
-                  <span className="rounded bg-amber-200 px-1.5 py-0.5 text-amber-900">
+                  <span className="rounded bg-amber-200 px-1.5 py-0.5 text-amber-950">
                     Time-Out
                   </span>
                 )}
@@ -243,16 +277,13 @@ export function GameRoomView({
                     Bot
                   </span>
                 )}
-                {p.bankrupt && (
-                  <span className="rounded bg-rose-200 px-1.5 py-0.5 text-rose-900">Out</span>
-                )}
               </div>
             </div>
           );
         })}
       </div>
 
-      {/* Main Content: Board + Side/Bottom Drawer */}
+      {/* Main Layout */}
       <div className="grid gap-4 lg:grid-cols-12">
         <div className="lg:col-span-8">
           <GameBoard
@@ -262,6 +293,7 @@ export function GameRoomView({
             boardTilt={boardTilt}
             darkMode={darkMode}
             diceRolling={diceRolling}
+            displayedPositions={displayedPositions}
             latestToast={latestToast}
             auctionDeadlineMs={room.auctionDeadlineMs}
             turnDeadlineMs={room.turnDeadlineMs}
@@ -272,9 +304,8 @@ export function GameRoomView({
           />
         </div>
 
-        {/* Right / Bottom Panel */}
-        <aside className="flex flex-col gap-3 rounded-3xl border border-slate-200 bg-white p-3.5 shadow-sm dark:border-slate-800 dark:bg-slate-900 lg:col-span-4 lg:max-h-[760px]">
-          {/* Quick Trade & Reactions */}
+        {/* Clean Sidebar */}
+        <aside className="flex flex-col gap-3 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 lg:col-span-4 lg:max-h-[750px]">
           {!isSpectator && me && !me.bankrupt && (
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3 dark:border-slate-800">
               {state.settings.tradingAllowed && (
@@ -283,9 +314,10 @@ export function GameRoomView({
                   onClick={() => {
                     setTradeOpen(true);
                   }}
-                  className="min-h-[44px] rounded-xl bg-indigo-600 px-4 py-2 text-xs font-black text-white hover:bg-indigo-500"
+                  className="flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2 text-xs font-black text-white shadow-sm hover:bg-emerald-600"
                 >
-                  Propose Trade
+                  <SwapIcon />
+                  <span>Trade</span>
                 </button>
               )}
               <div className="flex items-center gap-1">
@@ -297,7 +329,7 @@ export function GameRoomView({
                     onClick={() => {
                       onSendReaction(emoji);
                     }}
-                    className="flex min-h-[44px] min-w-[40px] items-center justify-center rounded-xl bg-slate-100 text-base hover:bg-amber-100 dark:bg-slate-800 dark:hover:bg-slate-700"
+                    className="flex min-h-[44px] min-w-[38px] cursor-pointer items-center justify-center rounded-xl bg-slate-100 text-base transition hover:scale-110 hover:bg-amber-100 dark:bg-slate-800 dark:hover:bg-slate-700"
                   >
                     {emoji}
                   </button>
@@ -306,7 +338,6 @@ export function GameRoomView({
             </div>
           )}
 
-          {/* Pending Trade Offers */}
           {myPendingTrades.length > 0 && (
             <div className="space-y-2">
               {myPendingTrades.map((trade) => {
@@ -316,9 +347,9 @@ export function GameRoomView({
                 return (
                   <div
                     key={trade.id}
-                    className="space-y-2 rounded-2xl border-2 border-indigo-300 bg-indigo-50 p-3 text-xs dark:border-indigo-700 dark:bg-indigo-950/40"
+                    className="space-y-2 rounded-2xl border border-amber-400/50 bg-amber-50 p-3 text-xs dark:bg-slate-800"
                   >
-                    <p className="font-black text-indigo-950 dark:text-indigo-100">
+                    <p className="font-black text-slate-900 dark:text-white">
                       Trade: {fromName} ↔ {toName}
                     </p>
                     <p className="text-slate-700 dark:text-slate-300">
@@ -348,7 +379,7 @@ export function GameRoomView({
                                 decision: 'ACCEPT',
                               });
                             }}
-                            className="min-h-[44px] flex-1 rounded-xl bg-emerald-500 font-black text-white"
+                            className="min-h-[44px] flex-1 cursor-pointer rounded-xl bg-emerald-600 font-black text-white hover:bg-emerald-500"
                           >
                             Accept
                           </button>
@@ -362,7 +393,7 @@ export function GameRoomView({
                                 decision: 'DECLINE',
                               });
                             }}
-                            className="min-h-[44px] flex-1 rounded-xl bg-rose-500 font-black text-white"
+                            className="min-h-[44px] flex-1 cursor-pointer rounded-xl bg-rose-600 font-black text-white hover:bg-rose-500"
                           >
                             Decline
                           </button>
@@ -378,7 +409,7 @@ export function GameRoomView({
                               decision: 'CANCEL',
                             });
                           }}
-                          className="min-h-[44px] flex-1 rounded-xl bg-slate-200 font-bold text-slate-900 hover:bg-slate-300 dark:bg-slate-700 dark:text-slate-100 dark:hover:bg-slate-600"
+                          className="min-h-[44px] flex-1 cursor-pointer rounded-xl bg-slate-200 font-bold text-slate-900 hover:bg-slate-300 dark:bg-slate-700 dark:text-slate-100 dark:hover:bg-slate-600"
                         >
                           Cancel Offer
                         </button>
@@ -390,39 +421,58 @@ export function GameRoomView({
             </div>
           )}
 
-          {/* Panel Tabs */}
+          {/* Clean 3-Tab Switcher */}
           <div className="grid grid-cols-3 gap-1 rounded-2xl bg-slate-100 p-1 dark:bg-slate-800">
-            {(
-              [
-                ['properties', `Portfolio (${myOwnedIndices.length})`],
-                ['log', 'Log'],
-                ['chat', 'Chat'],
-              ] as const
-            ).map(([tabKey, label]) => (
-              <button
-                key={tabKey}
-                type="button"
-                onClick={() => {
-                  setActiveTab(tabKey);
-                }}
-                className={`min-h-[44px] rounded-xl text-xs font-extrabold transition ${
-                  activeTab === tabKey
-                    ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white'
-                    : 'text-slate-600 dark:text-slate-300'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('properties');
+              }}
+              className={`flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-xl text-xs font-extrabold transition ${
+                activeTab === 'properties'
+                  ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white'
+                  : 'text-slate-600 dark:text-slate-300'
+              }`}
+            >
+              <BriefcaseIcon />
+              <span>Cities ({myOwnedIndices.length})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('log');
+              }}
+              className={`flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-xl text-xs font-extrabold transition ${
+                activeTab === 'log'
+                  ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white'
+                  : 'text-slate-600 dark:text-slate-300'
+              }`}
+            >
+              <ListIcon />
+              <span>Feed</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('chat');
+              }}
+              className={`flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-xl text-xs font-extrabold transition ${
+                activeTab === 'chat'
+                  ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white'
+                  : 'text-slate-600 dark:text-slate-300'
+              }`}
+            >
+              <ChatIcon />
+              <span>Chat</span>
+            </button>
           </div>
 
-          {/* Tab Content */}
           <div className="flex-1 overflow-y-auto pr-1">
             {activeTab === 'properties' && (
               <div className="space-y-2">
                 {myOwnedIndices.length === 0 ? (
-                  <p className="py-6 text-center text-xs text-slate-500 dark:text-slate-400">
-                    You don’t own any properties yet. Roll &amp; explore!
+                  <p className="py-8 text-center text-xs text-slate-500 dark:text-slate-400">
+                    No properties owned yet. Roll &amp; buy your first city!
                   </p>
                 ) : (
                   myOwnedIndices.map((idx) => {
@@ -435,17 +485,17 @@ export function GameRoomView({
                     return (
                       <div
                         key={idx}
-                        className="flex items-center justify-between gap-2 rounded-2xl border border-slate-200 px-3 py-2 text-xs dark:border-slate-700"
+                        className="flex items-center justify-between gap-2 rounded-2xl border border-slate-200 px-3 py-2 text-xs dark:border-slate-800 dark:bg-slate-950/40"
                       >
                         <button
                           type="button"
                           onClick={() => {
                             setSelectedTile(tile);
                           }}
-                          className="flex min-h-[44px] flex-1 items-center gap-2 text-left"
+                          className="flex min-h-[44px] flex-1 cursor-pointer items-center gap-2.5 text-left"
                         >
                           <span
-                            className="h-6 w-2 rounded-full"
+                            className="h-6 w-2 shrink-0 rounded-full"
                             style={{ backgroundColor: group?.color ?? '#64748b' }}
                             aria-hidden="true"
                           />
@@ -458,9 +508,9 @@ export function GameRoomView({
                               {prop.mortgaged
                                 ? 'Mortgaged'
                                 : prop.hasPalace
-                                  ? '🏰 Grand Palace'
+                                  ? 'Grand Palace'
                                   : prop.houses > 0
-                                    ? `${'🏠'.repeat(prop.houses)} (${prop.houses})`
+                                    ? `${prop.houses} Homestay${prop.houses > 1 ? 's' : ''}`
                                     : `${sym}${tile.price ?? 0}`}
                             </p>
                           </div>
@@ -470,7 +520,7 @@ export function GameRoomView({
                           onClick={() => {
                             setSelectedTile(tile);
                           }}
-                          className="min-h-[44px] rounded-xl bg-slate-100 px-3 text-[11px] font-bold text-slate-800 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200"
+                          className="min-h-[44px] cursor-pointer rounded-xl bg-slate-100 px-3 text-[11px] font-bold text-slate-800 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                         >
                           Manage
                         </button>
@@ -489,7 +539,7 @@ export function GameRoomView({
                   .map((item) => (
                     <li
                       key={item.id}
-                      className="rounded-xl bg-slate-50 px-3 py-2 text-slate-700 dark:bg-slate-800/70 dark:text-slate-200"
+                      className="rounded-xl bg-slate-50 px-3 py-2 text-slate-700 dark:bg-slate-800/80 dark:text-slate-200"
                     >
                       {item.text}
                     </li>
@@ -505,7 +555,7 @@ export function GameRoomView({
                       key={msg.id}
                       className={`flex items-start justify-between gap-2 rounded-xl px-3 py-2 ${
                         msg.system
-                          ? 'bg-amber-50 text-amber-900 dark:border dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-100'
+                          ? 'bg-amber-50 text-amber-900 dark:border dark:border-amber-500/25 dark:bg-amber-500/10 dark:text-amber-100'
                           : 'bg-slate-50 text-slate-800 dark:bg-slate-800 dark:text-slate-100'
                       }`}
                     >
@@ -518,7 +568,7 @@ export function GameRoomView({
                           onClick={() => {
                             setMutedIds((prev) => [...prev, msg.senderId]);
                           }}
-                          className="shrink-0 text-[10px] font-bold text-slate-400 hover:text-rose-500"
+                          className="shrink-0 cursor-pointer text-[10px] font-bold text-slate-400 hover:text-rose-500"
                         >
                           Mute
                         </button>
@@ -540,7 +590,7 @@ export function GameRoomView({
                   />
                   <button
                     type="submit"
-                    className="min-h-[44px] rounded-xl bg-amber-500 px-4 text-xs font-black text-slate-950"
+                    className="min-h-[44px] cursor-pointer rounded-xl bg-amber-500 px-4 text-xs font-black text-slate-950 hover:bg-amber-400"
                   >
                     Send
                   </button>

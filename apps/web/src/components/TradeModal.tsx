@@ -122,7 +122,7 @@ export function TradeModal({ open, state, playerId, onAction, onClose }: TradeMo
               >
                 {opponents.map((o) => (
                   <option key={o.id} value={o.id}>
-                    {o.avatar} {o.name} ({sym}
+                    {o.name} ({sym}
                     {o.cash})
                   </option>
                 ))}

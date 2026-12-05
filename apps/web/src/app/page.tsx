@@ -9,6 +9,7 @@ import {
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { HowToPlayModal } from '../components/HowToPlayModal';
+import { MoonIcon, SunIcon, VolumeOffIcon, VolumeOnIcon } from '../components/Icons';
 import { ProfileSelector } from '../components/ProfileSelector';
 import { ServerWakeBanner } from '../components/ServerWakeBanner';
 import { createGameSocket, emitAck } from '../lib/socket';
@@ -95,20 +96,14 @@ export default function HomePage() {
     <main className="mx-auto flex min-h-screen max-w-5xl flex-col justify-center gap-6 px-4 py-8">
       <ServerWakeBanner />
 
-      {/* Top Navigation */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <span className="text-3xl" aria-hidden="true">
-            🌍
-          </span>
-          <div>
-            <h1 className="text-2xl font-black tracking-tight text-slate-900 dark:text-white sm:text-3xl">
-              {APP_NAME}
-            </h1>
-            <p className="text-xs font-bold uppercase tracking-widest text-amber-600 dark:text-amber-400">
-              World Tour Property Trading
-            </p>
-          </div>
+        <div>
+          <h1 className="font-display text-3xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-4xl">
+            {APP_NAME}
+          </h1>
+          <p className="text-xs font-extrabold uppercase tracking-widest text-emerald-700 dark:text-emerald-400">
+            World Tour Property Trading
+          </p>
         </div>
 
         <div className="flex items-center gap-2">
@@ -117,27 +112,29 @@ export default function HomePage() {
             onClick={() => {
               setHowToOpen(true);
             }}
-            className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-4 text-xs font-bold text-slate-800 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+            className="min-h-[44px] cursor-pointer rounded-xl border border-slate-300 bg-white px-4 text-xs font-bold text-slate-800 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
           >
             How to Play
           </button>
           <button
             type="button"
+            aria-label={prefs.soundEnabled ? 'Mute sound' : 'Enable sound'}
             onClick={() => {
               updatePrefs({ ...prefs, soundEnabled: !prefs.soundEnabled });
             }}
-            className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-800 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+            className="flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-xl border border-slate-300 bg-white text-slate-800 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
           >
-            {prefs.soundEnabled ? '🔊 On' : '🔇 Off'}
+            {prefs.soundEnabled ? <VolumeOnIcon /> : <VolumeOffIcon />}
           </button>
           <button
             type="button"
+            aria-label={prefs.darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
             onClick={() => {
               updatePrefs({ ...prefs, darkMode: !prefs.darkMode });
             }}
-            className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-800 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+            className="flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-xl border border-slate-300 bg-white text-slate-800 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
           >
-            {prefs.darkMode ? '☀️' : '🌙'}
+            {prefs.darkMode ? <SunIcon /> : <MoonIcon />}
           </button>
         </div>
       </div>
@@ -151,11 +148,9 @@ export default function HomePage() {
         </div>
       )}
 
-      {/* Main Split Card */}
       <div className="grid gap-6 md:grid-cols-12">
-        {/* Left: Traveler Profile */}
-        <section className="rounded-3xl border-2 border-amber-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900 md:col-span-6">
-          <h2 className="mb-4 text-lg font-black text-slate-900 dark:text-white">
+        <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900 md:col-span-6">
+          <h2 className="font-display mb-4 text-lg font-bold text-slate-900 dark:text-white">
             1. Customize Traveler
           </h2>
           <ProfileSelector
@@ -166,10 +161,9 @@ export default function HomePage() {
           />
         </section>
 
-        {/* Right: Play Actions */}
-        <section className="flex flex-col justify-between gap-4 rounded-3xl border-2 border-amber-300 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900 md:col-span-6">
+        <section className="flex flex-col justify-between gap-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900 md:col-span-6">
           <div className="space-y-4">
-            <h2 className="text-lg font-black text-slate-900 dark:text-white">
+            <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
               2. Start Your Yatra
             </h2>
 
@@ -179,7 +173,7 @@ export default function HomePage() {
               onClick={() => {
                 void connectAndEnter('room:quick_play', { profile: prefs.profile });
               }}
-              className="min-h-[52px] w-full rounded-2xl bg-amber-500 px-6 py-3.5 text-lg font-black text-slate-950 shadow-md transition hover:bg-amber-400 disabled:opacity-50"
+              className="min-h-[54px] w-full cursor-pointer rounded-2xl bg-amber-500 px-6 py-3.5 text-lg font-black text-slate-950 shadow-md transition hover:bg-amber-400 disabled:opacity-50"
             >
               {busy ? 'Joining...' : 'Play Now (Quick Play)'}
             </button>
@@ -216,7 +210,7 @@ export default function HomePage() {
                       settings: { privateRoom: true, editionId: selectedEditionId },
                     });
                   }}
-                  className="min-h-[44px] rounded-xl bg-indigo-600 px-4 text-sm font-black text-white hover:bg-indigo-500 disabled:opacity-50"
+                  className="min-h-[44px] cursor-pointer rounded-xl bg-emerald-700 px-5 text-sm font-black text-white hover:bg-emerald-600 disabled:opacity-50"
                 >
                   Create
                 </button>
@@ -256,7 +250,7 @@ export default function HomePage() {
                 <button
                   type="submit"
                   disabled={busy || joinCode.trim().length < 4}
-                  className="min-h-[44px] rounded-xl bg-emerald-500 px-5 text-sm font-black text-white hover:bg-emerald-400 disabled:opacity-50"
+                  className="min-h-[44px] cursor-pointer rounded-xl bg-slate-900 px-5 text-sm font-black text-white hover:bg-slate-700 disabled:opacity-50 dark:bg-amber-500 dark:text-slate-950 dark:hover:bg-amber-400"
                 >
                   Join
                 </button>

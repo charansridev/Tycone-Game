@@ -11,6 +11,8 @@ import {
 } from '@tycoon-yatra/shared';
 import { useState } from 'react';
 import { BoardPreview } from './BoardPreview';
+import { SlidersIcon } from './Icons';
+import { PlayerBadge } from './PlayerBadge';
 
 interface LobbyViewProps {
   room: RoomPublicState;
@@ -37,6 +39,7 @@ export function LobbyView({
 }: LobbyViewProps) {
   const [copied, setCopied] = useState(false);
   const [botDiff, setBotDiff] = useState<BotDifficulty>('medium');
+  const [showAdvanced, setShowAdvanced] = useState(false);
 
   const me = room.members.find((m) => m.id === playerId);
   const isHost = me?.isHost ?? false;
@@ -66,15 +69,15 @@ export function LobbyView({
   };
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 p-4 sm:p-6">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border-2 border-amber-300 bg-white p-5 shadow-md dark:border-slate-700 dark:bg-slate-900">
+    <div className="mx-auto max-w-5xl space-y-5 p-4 sm:p-6">
+      {/* Clean Header */}
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-slate-200 bg-white p-5 shadow-md dark:border-slate-800 dark:bg-slate-900">
         <div>
-          <p className="text-xs font-extrabold uppercase tracking-widest text-amber-600 dark:text-amber-400">
+          <p className="text-xs font-extrabold uppercase tracking-widest text-emerald-700 dark:text-emerald-400">
             Departure Lounge
           </p>
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-black text-slate-900 dark:text-white sm:text-3xl">
+            <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-white sm:text-3xl">
               Room {room.roomCode}
             </h1>
             <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
@@ -89,25 +92,25 @@ export function LobbyView({
             onClick={() => {
               void copyInvite();
             }}
-            className="min-h-[44px] rounded-xl border-2 border-amber-400 bg-amber-50 px-4 py-2 text-sm font-bold text-amber-900 hover:bg-amber-100 dark:border-amber-600 dark:bg-amber-950/50 dark:text-amber-200"
+            className="min-h-[44px] cursor-pointer rounded-xl border-2 border-amber-400 bg-amber-50 px-4 py-2 text-sm font-bold text-amber-900 hover:bg-amber-100 dark:border-amber-500/60 dark:bg-amber-500/15 dark:text-amber-200"
           >
             {copied ? 'Link Copied!' : 'Copy Invite Link'}
           </button>
           <button
             type="button"
             onClick={onLeave}
-            className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+            className="min-h-[44px] cursor-pointer rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
           >
             Leave
           </button>
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-12">
-        {/* Left: Players & Start Controls */}
+      <div className="grid gap-5 lg:grid-cols-12">
+        {/* Travelers & Start */}
         <section className="space-y-4 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 lg:col-span-5">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-black text-slate-900 dark:text-white">
+            <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
               Travelers ({room.members.length}/{room.settings.maxPlayers})
             </h2>
             {isHost && room.members.length < room.settings.maxPlayers && (
@@ -120,16 +123,16 @@ export function LobbyView({
                   }}
                   className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-2 text-xs font-bold text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                 >
-                  <option value="easy">Easy Bot</option>
-                  <option value="medium">Med Bot</option>
-                  <option value="hard">Hard Bot</option>
+                  <option value="easy">Easy</option>
+                  <option value="medium">Medium</option>
+                  <option value="hard">Hard</option>
                 </select>
                 <button
                   type="button"
                   onClick={() => {
                     onAddBot(botDiff);
                   }}
-                  className="min-h-[44px] rounded-xl bg-slate-900 px-3 py-2 text-xs font-bold text-white hover:bg-slate-700 dark:bg-amber-500 dark:text-slate-950"
+                  className="min-h-[44px] cursor-pointer rounded-xl bg-emerald-700 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-600"
                 >
                   + Bot
                 </button>
@@ -137,45 +140,39 @@ export function LobbyView({
             )}
           </div>
 
-          <ul className="space-y-2.5">
+          <ul className="space-y-2">
             {room.members.map((m) => (
               <li
                 key={m.id}
-                className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 dark:border-slate-700 dark:bg-slate-800/70"
+                className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 dark:border-slate-800 dark:bg-slate-800/70"
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <span
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 text-xl"
-                    style={{ borderColor: m.color, backgroundColor: `${m.color}22` }}
-                    aria-hidden="true"
-                  >
-                    {m.avatar}
-                  </span>
+                  <PlayerBadge name={m.name} color={m.color} size="md" />
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
                       <span className="truncate font-bold text-slate-900 dark:text-white">
                         {m.name}
                       </span>
                       {m.id === playerId && (
-                        <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-black text-amber-800 dark:bg-amber-900/60 dark:text-amber-200">
+                        <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-black text-amber-800 dark:bg-amber-500/20 dark:text-amber-200">
                           YOU
                         </span>
                       )}
                       {m.isHost && (
-                        <span className="rounded bg-indigo-100 px-1.5 py-0.5 text-[10px] font-black text-indigo-800 dark:bg-indigo-900/60 dark:text-indigo-200">
+                        <span className="rounded bg-indigo-100 px-1.5 py-0.5 text-[10px] font-black text-indigo-800 dark:bg-indigo-500/25 dark:text-indigo-200">
                           HOST
                         </span>
                       )}
                       {m.isBot && (
-                        <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-black uppercase text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200">
-                          BOT ({m.botDifficulty ?? 'med'})
+                        <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-black uppercase text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200">
+                          BOT
                         </span>
                       )}
                     </div>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1.5">
                   <span
                     className={`rounded-full px-2.5 py-1 text-xs font-bold ${
                       m.ready
@@ -193,7 +190,7 @@ export function LobbyView({
                         else onKickPlayer(m.id);
                       }}
                       aria-label={`Remove ${m.name}`}
-                      className="min-h-[44px] min-w-[44px] rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/40"
+                      className="min-h-[44px] min-w-[44px] cursor-pointer rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/40"
                     >
                       ✕
                     </button>
@@ -210,10 +207,10 @@ export function LobbyView({
                 onClick={() => {
                   onToggleReady(!me.ready);
                 }}
-                className={`min-h-[44px] w-full rounded-2xl px-4 py-3 text-base font-black transition ${
+                className={`min-h-[48px] w-full cursor-pointer rounded-2xl px-4 py-3 text-base font-black transition ${
                   me.ready
                     ? 'bg-slate-200 text-slate-800 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-100'
-                    : 'bg-emerald-500 text-white hover:bg-emerald-400'
+                    : 'bg-emerald-600 text-white hover:bg-emerald-500'
                 }`}
               >
                 {me.ready ? 'Cancel Ready' : 'I’m Ready!'}
@@ -228,7 +225,7 @@ export function LobbyView({
                   onClick={() => {
                     onStartGame(false);
                   }}
-                  className="min-h-[48px] w-full rounded-2xl bg-amber-500 px-4 py-3 text-base font-black text-slate-950 shadow-sm transition hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="min-h-[50px] w-full cursor-pointer rounded-2xl bg-amber-500 px-4 py-3 text-base font-black text-slate-950 shadow-md transition hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Start World Tour
                 </button>
@@ -238,7 +235,7 @@ export function LobbyView({
                     onClick={() => {
                       onStartGame(true);
                     }}
-                    className="min-h-[44px] w-full rounded-xl border border-amber-400 px-4 py-2 text-xs font-bold text-amber-800 hover:bg-amber-50 dark:text-amber-300 dark:hover:bg-amber-950/40"
+                    className="min-h-[44px] w-full cursor-pointer rounded-xl border border-amber-400 px-4 py-2 text-xs font-bold text-amber-800 hover:bg-amber-50 dark:text-amber-300 dark:hover:bg-amber-950/40"
                   >
                     Force Start (ignore unready)
                   </button>
@@ -248,10 +245,12 @@ export function LobbyView({
           </div>
         </section>
 
-        {/* Right: Edition Picker & All 17 Room Settings */}
-        <section className="space-y-5 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 lg:col-span-7">
+        {/* Edition + Quick Presets + Collapsible Advanced Rules */}
+        <section className="space-y-4 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 lg:col-span-7">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-black text-slate-900 dark:text-white">Room Settings</h2>
+            <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+              Board &amp; Rules
+            </h2>
             {!isHost && (
               <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                 Host controls rules
@@ -259,7 +258,6 @@ export function LobbyView({
             )}
           </div>
 
-          {/* Edition Picker */}
           <div className="space-y-2">
             <label
               htmlFor="edition-select"
@@ -286,134 +284,199 @@ export function LobbyView({
             {selectedEdition && <BoardPreview edition={selectedEdition} />}
           </div>
 
-          {/* Numeric Settings */}
-          <div className="grid gap-3 sm:grid-cols-3">
-            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-              Max Players
-              <select
-                disabled={!isHost}
-                value={room.settings.maxPlayers}
-                onChange={(e) => {
-                  onUpdateSettings({ maxPlayers: Number(e.target.value) });
+          {/* Quick Rule Presets for Hosts */}
+          {isHost && (
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  onUpdateSettings({
+                    startingCash: 1500,
+                    roundLimit: 0,
+                    turnTimerSeconds: 0,
+                    vacationCash: false,
+                  });
                 }}
-                className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-bold disabled:opacity-70 dark:border-slate-700 dark:bg-slate-800"
+                className="min-h-[44px] cursor-pointer rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold hover:bg-amber-50 dark:border-slate-700 dark:bg-slate-800"
               >
-                {[2, 3, 4, 5, 6, 7, 8].map((n) => (
-                  <option key={n} value={n}>
-                    {n} Players
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-              Starting Cash
-              <select
-                disabled={!isHost}
-                value={room.settings.startingCash}
-                onChange={(e) => {
-                  onUpdateSettings({ startingCash: Number(e.target.value) });
+                Classic Rules
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onUpdateSettings({
+                    startingCash: 2000,
+                    roundLimit: 25,
+                    turnTimerSeconds: 45,
+                  });
                 }}
-                className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-bold disabled:opacity-70 dark:border-slate-700 dark:bg-slate-800"
+                className="min-h-[44px] cursor-pointer rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold hover:bg-amber-50 dark:border-slate-700 dark:bg-slate-800"
               >
-                {[800, 1200, 1500, 2000, 2500, 3000].map((v) => (
-                  <option key={v} value={v}>
-                    {selectedEdition?.currencySymbol ?? '$'}
-                    {v}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-              Start Bonus
-              <select
-                disabled={!isHost}
-                value={room.settings.startSalary}
-                onChange={(e) => {
-                  onUpdateSettings({ startSalary: Number(e.target.value) });
+                Fast 25-Round Match
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onUpdateSettings({
+                    vacationCash: true,
+                    doubleRentOnFullSet: true,
+                  });
                 }}
-                className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-bold disabled:opacity-70 dark:border-slate-700 dark:bg-slate-800"
+                className="min-h-[44px] cursor-pointer rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold hover:bg-amber-50 dark:border-slate-700 dark:bg-slate-800"
               >
-                {[0, 100, 200, 300, 400].map((v) => (
-                  <option key={v} value={v}>
-                    {selectedEdition?.currencySymbol ?? '$'}
-                    {v}
-                  </option>
-                ))}
-              </select>
-            </label>
+                Holiday Tax Pot
+              </button>
+            </div>
+          )}
 
-            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-              Turn Timer (sec)
-              <select
-                disabled={!isHost}
-                value={room.settings.turnTimerSeconds}
-                onChange={(e) => {
-                  onUpdateSettings({ turnTimerSeconds: Number(e.target.value) });
-                }}
-                className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-bold disabled:opacity-70 dark:border-slate-700 dark:bg-slate-800"
-              >
-                {[0, 30, 45, 60, 90, 120].map((v) => (
-                  <option key={v} value={v}>
-                    {v === 0 ? 'Off' : `${v}s`}
-                  </option>
-                ))}
-              </select>
-            </label>
+          {/* Collapsible Advanced Settings */}
+          <div className="rounded-2xl border border-slate-200 dark:border-slate-800">
+            <button
+              type="button"
+              aria-expanded={showAdvanced}
+              onClick={() => {
+                setShowAdvanced((v) => !v);
+              }}
+              className="flex min-h-[48px] w-full cursor-pointer items-center justify-between px-4 py-2 text-sm font-extrabold text-slate-800 dark:text-slate-100"
+            >
+              <span className="flex items-center gap-2">
+                <SlidersIcon />
+                <span>Customize All Rules (17 settings)</span>
+              </span>
+              <span className="text-xs text-slate-500">{showAdvanced ? 'Hide ▲' : 'Show ▼'}</span>
+            </button>
 
-            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-              Round Limit
-              <select
-                disabled={!isHost}
-                value={room.settings.roundLimit}
-                onChange={(e) => {
-                  onUpdateSettings({ roundLimit: Number(e.target.value) });
-                }}
-                className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-bold disabled:opacity-70 dark:border-slate-700 dark:bg-slate-800"
-              >
-                {[0, 15, 25, 40, 60, 100].map((v) => (
-                  <option key={v} value={v}>
-                    {v === 0 ? 'Unlimited' : `${v} Rounds`}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
+            {showAdvanced && (
+              <div className="space-y-4 border-t border-slate-200 p-4 dark:border-slate-800">
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                    Max Players
+                    <select
+                      disabled={!isHost}
+                      value={room.settings.maxPlayers}
+                      onChange={(e) => {
+                        onUpdateSettings({ maxPlayers: Number(e.target.value) });
+                      }}
+                      className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-bold disabled:opacity-70 dark:border-slate-700 dark:bg-slate-800"
+                    >
+                      {[2, 3, 4, 5, 6, 7, 8].map((n) => (
+                        <option key={n} value={n}>
+                          {n} Players
+                        </option>
+                      ))}
+                    </select>
+                  </label>
 
-          {/* Boolean Rule Toggles */}
-          <div className="grid gap-2 sm:grid-cols-2">
-            {(
-              [
-                ['doubleRentOnFullSet', 'x2 Rent on Full Country Set'],
-                ['auctionUnbought', 'Auction Unbought Properties'],
-                ['evenBuild', 'Even-Build Rule'],
-                ['vacationCash', 'Holiday Cash Pot (Taxes & Fees)'],
-                ['noRentInTimeout', 'No Rent While in Time-Out'],
-                ['mortgageAllowed', 'Mortgage Allowed'],
-                ['tradingAllowed', 'Trading Allowed'],
-                ['randomizePlayerOrder', 'Randomize Turn Order'],
-                ['limitedBuildings', 'Limited Homestays & Palaces'],
-                ['privateRoom', 'Private Room (Invite Only)'],
-                ['fillBots', 'Fill Empty Seats with Bots'],
-              ] as const
-            ).map(([key, label]) => (
-              <label
-                key={key}
-                className="flex min-h-[44px] cursor-pointer items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-200"
-              >
-                <span>{label}</span>
-                <input
-                  type="checkbox"
-                  disabled={!isHost}
-                  checked={room.settings[key]}
-                  onChange={(e) => {
-                    onUpdateSettings({ [key]: e.target.checked });
-                  }}
-                  className="h-5 w-5 accent-amber-500 disabled:opacity-60"
-                />
-              </label>
-            ))}
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                    Starting Cash
+                    <select
+                      disabled={!isHost}
+                      value={room.settings.startingCash}
+                      onChange={(e) => {
+                        onUpdateSettings({ startingCash: Number(e.target.value) });
+                      }}
+                      className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-bold disabled:opacity-70 dark:border-slate-700 dark:bg-slate-800"
+                    >
+                      {[800, 1200, 1500, 2000, 2500, 3000].map((v) => (
+                        <option key={v} value={v}>
+                          {selectedEdition?.currencySymbol ?? '$'}
+                          {v}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                    Start Bonus
+                    <select
+                      disabled={!isHost}
+                      value={room.settings.startSalary}
+                      onChange={(e) => {
+                        onUpdateSettings({ startSalary: Number(e.target.value) });
+                      }}
+                      className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-bold disabled:opacity-70 dark:border-slate-700 dark:bg-slate-800"
+                    >
+                      {[0, 100, 200, 300, 400].map((v) => (
+                        <option key={v} value={v}>
+                          {selectedEdition?.currencySymbol ?? '$'}
+                          {v}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                    Turn Timer (sec)
+                    <select
+                      disabled={!isHost}
+                      value={room.settings.turnTimerSeconds}
+                      onChange={(e) => {
+                        onUpdateSettings({ turnTimerSeconds: Number(e.target.value) });
+                      }}
+                      className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-bold disabled:opacity-70 dark:border-slate-700 dark:bg-slate-800"
+                    >
+                      {[0, 30, 45, 60, 90, 120].map((v) => (
+                        <option key={v} value={v}>
+                          {v === 0 ? 'Off' : `${v}s`}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                    Round Limit
+                    <select
+                      disabled={!isHost}
+                      value={room.settings.roundLimit}
+                      onChange={(e) => {
+                        onUpdateSettings({ roundLimit: Number(e.target.value) });
+                      }}
+                      className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-bold disabled:opacity-70 dark:border-slate-700 dark:bg-slate-800"
+                    >
+                      {[0, 15, 25, 40, 60, 100].map((v) => (
+                        <option key={v} value={v}>
+                          {v === 0 ? 'Unlimited' : `${v} Rounds`}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {(
+                    [
+                      ['doubleRentOnFullSet', 'x2 Rent on Full Country Set'],
+                      ['auctionUnbought', 'Auction Unbought Properties'],
+                      ['evenBuild', 'Even-Build Rule'],
+                      ['vacationCash', 'Holiday Cash Pot (Taxes & Fees)'],
+                      ['noRentInTimeout', 'No Rent While in Time-Out'],
+                      ['mortgageAllowed', 'Mortgage Allowed'],
+                      ['tradingAllowed', 'Trading Allowed'],
+                      ['randomizePlayerOrder', 'Randomize Turn Order'],
+                      ['limitedBuildings', 'Limited Homestays & Palaces'],
+                      ['privateRoom', 'Private Room (Invite Only)'],
+                      ['fillBots', 'Fill Empty Seats with Bots'],
+                    ] as const
+                  ).map(([key, label]) => (
+                    <label
+                      key={key}
+                      className="flex min-h-[44px] cursor-pointer items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-200"
+                    >
+                      <span>{label}</span>
+                      <input
+                        type="checkbox"
+                        disabled={!isHost}
+                        checked={room.settings[key]}
+                        onChange={(e) => {
+                          onUpdateSettings({ [key]: e.target.checked });
+                        }}
+                        className="h-5 w-5 accent-amber-500 disabled:opacity-60"
+                      />
+                    </label>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </section>
       </div>
