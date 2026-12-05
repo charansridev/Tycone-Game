@@ -6,6 +6,7 @@ import {
   TOKEN_AVATARS,
 } from '../constants.js';
 import { CORE_WORLD_TOUR_EDITION } from '../editions/coreBoard.js';
+import { getEditionById } from '../editions/generated.js';
 import { shuffleWithSeed } from '../rng.js';
 import type { Edition } from '../schemas/edition.js';
 import { DEFAULT_ROOM_SETTINGS, type RoomSettings } from '../schemas/settings.js';
@@ -35,7 +36,7 @@ export interface CreateGameInput {
 
 export function createInitialGameState(input: CreateGameInput): GameState {
   const settings: RoomSettings = { ...DEFAULT_ROOM_SETTINGS, ...input.settings };
-  const edition = input.edition ?? CORE_WORLD_TOUR_EDITION;
+  const edition = input.edition ?? getEditionById(settings.editionId) ?? CORE_WORLD_TOUR_EDITION;
 
   if (input.players.length < 2 || input.players.length > settings.maxPlayers) {
     throw new EngineError(

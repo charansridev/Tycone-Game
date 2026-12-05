@@ -17,7 +17,9 @@
     "dev": "tsc -p tsconfig.json --watch",
     "test": "vitest run",
     "lint": "eslint src",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "edition:validate": "tsc -p tsconfig.json && node scripts/editionCli.mjs",
+    "edition:sync": "tsc -p tsconfig.json && node scripts/editionCli.mjs --sync"
   },
   "dependencies": {
     "zod": "^3.24.2"

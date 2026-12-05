@@ -15,7 +15,9 @@
     "lint": "pnpm -r lint",
     "typecheck": "pnpm -r typecheck",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "edition:validate": "pnpm --filter @tycoon-yatra/shared edition:validate",
+    "edition:sync": "pnpm --filter @tycoon-yatra/shared edition:sync"
   },
   "devDependencies": {
     "@eslint/js": "^9.21.0",
