@@ -1,13 +1,6 @@
-import {
-  BOARD_TILE_COUNT,
-  MAX_CONSECUTIVE_DOUBLES,
-  MAX_TIMEOUT_ATTEMPTS,
-  TIMEOUT_FINE,
-  TIMEOUT_TILE_INDEX,
-} from '../constants.js';
+import { MAX_CONSECUTIVE_DOUBLES, MAX_TIMEOUT_ATTEMPTS, TIMEOUT_FINE } from '../constants.js';
 import { rollTwoDice } from '../rng.js';
 import type { GameAction } from '../schemas/actions.js';
-import type { BoardTile } from '../schemas/edition.js';
 import {
   EngineError,
   type GameEvent,
@@ -16,288 +9,30 @@ import {
   type ReduceContext,
   type ReduceResult,
 } from '../types/game.js';
-import { calculateRent } from './rent.js';
+import {
+  handlePassAuction,
+  handlePlaceBid,
+  handleResolveAuctionTimeout,
+  startAuction,
+} from './auctions.js';
+import {
+  handleBuildBuilding,
+  handleMortgageProperty,
+  handleSellBuilding,
+  handleUnmortgageProperty,
+} from './buildings.js';
+import { handleDeclareBankruptcy, incurOrPayDebt, tryAutoSettleDebt } from './debt.js';
+import {
+  advanceTurn,
+  assertCurrentPlayer,
+  cloneState,
+  getTile,
+  postMovementPhase,
+} from './helpers.js';
+import { movePlayerAndResolve, resumeAfterDebtSettled, sendPlayerToTimeout } from './movement.js';
+import { handleProposeTrade, handleRespondTrade } from './trades.js';
 
-export function getCurrentPlayerId(state: GameState): string {
-  const id = state.turnOrder[state.turnIndex];
-  if (!id) {
-    throw new EngineError('INVALID_TURN_INDEX', 'No active player at current turn index.');
-  }
-  return id;
-}
-
-export function getTile(state: GameState, tileIndex: number): BoardTile {
-  const tile = state.edition.tiles[tileIndex];
-  if (!tile) {
-    throw new EngineError('INVALID_TILE', `Tile ${tileIndex} does not exist.`);
-  }
-  return tile;
-}
-
-export function calculateNetWorth(state: GameState, playerId: string): number {
-  const player = state.players[playerId];
-  if (!player || player.bankrupt) return 0;
-  let total = player.cash;
-  for (const [idxStr, prop] of Object.entries(state.ownership)) {
-    if (prop.ownerId !== playerId) continue;
-    const idx = Number(idxStr);
-    const tile = state.edition.tiles[idx];
-    if (!tile) continue;
-    const listPrice = tile.price ?? 0;
-    total += prop.mortgaged ? Math.floor(listPrice / 2) : listPrice;
-    if (tile.type === 'city' && tile.groupId !== undefined) {
-      const group = state.edition.groups.find((g) => g.id === tile.groupId);
-      const houseCost = group?.houseCost ?? 0;
-      const buildingCount = prop.hasPalace ? 5 : prop.houses;
-      total += buildingCount * houseCost;
-    }
-  }
-  return total;
-}
-
-function cloneState(state: GameState): GameState {
-  const players: Record<string, PlayerState> = {};
-  for (const [id, p] of Object.entries(state.players)) {
-    players[id] = {
-      ...p,
-      stats: {
-        ...p.stats,
-        netWorthHistory: [...p.stats.netWorthHistory],
-      },
-    };
-  }
-  const ownership: GameState['ownership'] = {};
-  for (const [idxStr, prop] of Object.entries(state.ownership)) {
-    ownership[Number(idxStr)] = { ...prop };
-  }
-  return {
-    ...state,
-    players,
-    ownership,
-    bank: { ...state.bank },
-    decks: {
-      ...state.decks,
-      surpriseOrder: [...state.decks.surpriseOrder],
-      luckyBagOrder: [...state.decks.luckyBagOrder],
-    },
-    tileLandCounts: { ...state.tileLandCounts },
-    pendingTrades: { ...state.pendingTrades },
-    pendingDebt: state.pendingDebt ? { ...state.pendingDebt } : null,
-    activeAuction: state.activeAuction
-      ? {
-          ...state.activeAuction,
-          eligiblePlayerIds: [...state.activeAuction.eligiblePlayerIds],
-          passedPlayerIds: [...state.activeAuction.passedPlayerIds],
-          queueTileIndices: [...state.activeAuction.queueTileIndices],
-        }
-      : null,
-  };
-}
-
-function assertCurrentPlayer(state: GameState, playerId: string): PlayerState {
-  if (state.phase === 'GAME_OVER') {
-    throw new EngineError('GAME_OVER', 'The game has already ended.');
-  }
-  const currentId = getCurrentPlayerId(state);
-  if (playerId !== currentId) {
-    throw new EngineError('NOT_YOUR_TURN', 'It is not your turn.');
-  }
-  const player = state.players[playerId];
-  if (!player || player.bankrupt) {
-    throw new EngineError('PLAYER_BANKRUPT', 'Bankrupt players cannot act.');
-  }
-  return player;
-}
-
-function sendPlayerToTimeout(
-  state: GameState,
-  player: PlayerState,
-  reason: 'THREE_DOUBLES' | 'LANDED_ON_GO_TO_TIMEOUT' | 'CARD',
-  events: GameEvent[],
-): void {
-  player.position = TIMEOUT_TILE_INDEX;
-  player.inTimeout = true;
-  player.timeoutAttempts = 0;
-  player.stats.timeoutVisits += 1;
-  state.consecutiveDoubles = 0;
-  state.canRollAgain = false;
-  state.phase = 'AWAIT_END_TURN';
-  events.push({ type: 'SENT_TO_TIMEOUT', playerId: player.id, reason });
-}
-
-function postMovementPhase(state: GameState): 'AWAIT_ROLL' | 'AWAIT_END_TURN' {
-  return state.canRollAgain ? 'AWAIT_ROLL' : 'AWAIT_END_TURN';
-}
-
-function movePlayerAndResolve(
-  state: GameState,
-  player: PlayerState,
-  steps: number,
-  diceTotal: number,
-  events: GameEvent[],
-): void {
-  const from = player.position;
-  const rawDest = from + steps;
-  const to = ((rawDest % BOARD_TILE_COUNT) + BOARD_TILE_COUNT) % BOARD_TILE_COUNT;
-
-  if (steps > 0 && rawDest >= BOARD_TILE_COUNT && state.settings.startSalary > 0) {
-    player.cash += state.settings.startSalary;
-    events.push({
-      type: 'PASSED_START',
-      playerId: player.id,
-      amount: state.settings.startSalary,
-    });
-  }
-
-  player.position = to;
-  state.tileLandCounts[to] = (state.tileLandCounts[to] ?? 0) + 1;
-  events.push({ type: 'PLAYER_MOVED', playerId: player.id, from, to, steps });
-
-  resolveLanding(state, player, to, diceTotal, events);
-}
-
-function resolveLanding(
-  state: GameState,
-  player: PlayerState,
-  tileIndex: number,
-  diceTotal: number,
-  events: GameEvent[],
-): void {
-  const tile = getTile(state, tileIndex);
-
-  switch (tile.type) {
-    case 'start':
-    case 'timeout': {
-      state.phase = postMovementPhase(state);
-      return;
-    }
-
-    case 'holiday': {
-      if (state.settings.vacationCash && state.bank.holidayPot > 0) {
-        const pot = state.bank.holidayPot;
-        state.bank.holidayPot = 0;
-        player.cash += pot;
-        events.push({ type: 'HOLIDAY_POT_COLLECTED', playerId: player.id, amount: pot });
-      }
-      state.phase = postMovementPhase(state);
-      return;
-    }
-
-    case 'go_to_timeout': {
-      sendPlayerToTimeout(state, player, 'LANDED_ON_GO_TO_TIMEOUT', events);
-      return;
-    }
-
-    case 'tax': {
-      const taxAmount = tile.taxAmount ?? 100;
-      if (player.cash >= taxAmount) {
-        player.cash -= taxAmount;
-        player.stats.taxesPaid += taxAmount;
-        if (state.settings.vacationCash) {
-          state.bank.holidayPot += taxAmount;
-        }
-        events.push({ type: 'TAX_PAID', playerId: player.id, tileIndex, amount: taxAmount });
-        state.phase = postMovementPhase(state);
-      } else {
-        state.pendingDebt = {
-          debtorId: player.id,
-          creditorId: null,
-          amount: taxAmount,
-          reason: tile.name,
-          resumeAfterDebt: { type: 'CONTINUE_TURN' },
-        };
-        state.phase = 'AWAIT_DEBT_RESOLUTION';
-        events.push({
-          type: 'DEBT_INCURRED',
-          debtorId: player.id,
-          creditorId: null,
-          amount: taxAmount,
-        });
-      }
-      return;
-    }
-
-    case 'city':
-    case 'airport':
-    case 'utility': {
-      const prop = state.ownership[tileIndex];
-      if (!prop) {
-        state.pendingBuyTileIndex = tileIndex;
-        state.phase = 'AWAIT_BUY_DECISION';
-        return;
-      }
-
-      if (prop.ownerId === player.id) {
-        state.phase = postMovementPhase(state);
-        return;
-      }
-
-      const owner = state.players[prop.ownerId];
-      if (!owner || owner.bankrupt) {
-        state.phase = postMovementPhase(state);
-        return;
-      }
-
-      const rent = calculateRent({
-        tile,
-        tiles: state.edition.tiles,
-        ownership: state.ownership,
-        owner,
-        settings: state.settings,
-        diceTotal,
-      });
-
-      if (rent <= 0) {
-        state.phase = postMovementPhase(state);
-        return;
-      }
-
-      if (player.cash >= rent) {
-        player.cash -= rent;
-        owner.cash += rent;
-        player.stats.rentPaid += rent;
-        owner.stats.rentCollected += rent;
-        events.push({
-          type: 'RENT_PAID',
-          fromPlayerId: player.id,
-          toPlayerId: owner.id,
-          tileIndex,
-          amount: rent,
-        });
-        state.phase = postMovementPhase(state);
-      } else {
-        state.pendingDebt = {
-          debtorId: player.id,
-          creditorId: owner.id,
-          amount: rent,
-          reason: `Rent at ${tile.name}`,
-          resumeAfterDebt: { type: 'CONTINUE_TURN' },
-        };
-        state.phase = 'AWAIT_DEBT_RESOLUTION';
-        events.push({
-          type: 'DEBT_INCURRED',
-          debtorId: player.id,
-          creditorId: owner.id,
-          amount: rent,
-        });
-      }
-      return;
-    }
-
-    case 'surprise':
-    case 'lucky_bag': {
-      // Full card effects implemented in Milestone 3
-      events.push({
-        type: 'CARD_SPACE_LANDED',
-        playerId: player.id,
-        deck: tile.type,
-        tileIndex,
-      });
-      state.phase = postMovementPhase(state);
-      return;
-    }
-  }
-}
+export { calculateNetWorth, getCurrentPlayerId, getTile } from './helpers.js';
 
 function handleRollDice(
   state: GameState,
@@ -341,33 +76,19 @@ function handleRollDice(
 
     player.timeoutAttempts += 1;
     if (player.timeoutAttempts >= MAX_TIMEOUT_ATTEMPTS) {
-      if (player.cash >= TIMEOUT_FINE) {
-        player.cash -= TIMEOUT_FINE;
-        player.inTimeout = false;
-        player.timeoutAttempts = 0;
-        state.consecutiveDoubles = 0;
-        state.canRollAgain = false;
-        events.push({
-          type: 'EXITED_TIMEOUT',
-          playerId: player.id,
-          reason: 'THIRD_ATTEMPT_FINE',
-        });
-        movePlayerAndResolve(state, player, total, total, events);
-      } else {
-        state.pendingDebt = {
+      const res = incurOrPayDebt(
+        state,
+        {
           debtorId: player.id,
           creditorId: null,
           amount: TIMEOUT_FINE,
           reason: 'Time-Out exit fine',
           resumeAfterDebt: { type: 'MOVE_AFTER_TIMEOUT', steps: total },
-        };
-        state.phase = 'AWAIT_DEBT_RESOLUTION';
-        events.push({
-          type: 'DEBT_INCURRED',
-          debtorId: player.id,
-          creditorId: null,
-          amount: TIMEOUT_FINE,
-        });
+        },
+        events,
+      );
+      if (res !== null) {
+        resumeAfterDebtSettled(state, res, events);
       }
       return;
     }
@@ -439,8 +160,12 @@ function handleDeclineProperty(state: GameState, player: PlayerState, events: Ga
   const tileIndex = state.pendingBuyTileIndex;
   state.pendingBuyTileIndex = null;
   events.push({ type: 'PROPERTY_DECLINED', playerId: player.id, tileIndex });
-  // Auctions when auctionUnbought=true will be wired in Milestone 3
-  state.phase = postMovementPhase(state);
+
+  if (state.settings.auctionUnbought) {
+    startAuction(state, [tileIndex], postMovementPhase(state), events);
+  } else {
+    state.phase = postMovementPhase(state);
+  }
 }
 
 function handlePayTimeoutFine(state: GameState, player: PlayerState, events: GameEvent[]): void {
@@ -480,60 +205,19 @@ function handleUseTimeoutCard(state: GameState, player: PlayerState, events: Gam
   events.push({ type: 'EXITED_TIMEOUT', playerId: player.id, reason: 'USED_CARD' });
 }
 
-function handleEndTurn(state: GameState, player: PlayerState, events: GameEvent[]): void {
+function handleEndTurn(state: GameState, _player: PlayerState, events: GameEvent[]): void {
   if (state.phase !== 'AWAIT_END_TURN') {
     throw new EngineError('INVALID_PHASE', 'Cannot end turn right now.');
   }
+  advanceTurn(state, events);
+}
 
-  player.stats.turnsTaken += 1;
-  player.stats.netWorthHistory.push(calculateNetWorth(state, player.id));
-  state.turnCount += 1;
-  state.consecutiveDoubles = 0;
-  state.canRollAgain = false;
-  events.push({ type: 'TURN_ENDED', playerId: player.id });
-
-  const totalSlots = state.turnOrder.length;
-  let nextIdx = state.turnIndex;
-  let wrapped = false;
-
-  for (let offset = 1; offset <= totalSlots; offset++) {
-    const candidate = (state.turnIndex + offset) % totalSlots;
-    if (candidate <= state.turnIndex) {
-      wrapped = true;
-    }
-    const candidateId = state.turnOrder[candidate];
-    if (candidateId !== undefined && !state.players[candidateId]?.bankrupt) {
-      nextIdx = candidate;
-      break;
-    }
+function maybeSettlePendingDebt(state: GameState, events: GameEvent[]): void {
+  if (state.phase !== 'AWAIT_DEBT_RESOLUTION') return;
+  const resume = tryAutoSettleDebt(state, events);
+  if (resume !== null) {
+    resumeAfterDebtSettled(state, resume, events);
   }
-
-  if (wrapped) {
-    state.roundNumber += 1;
-    if (state.settings.roundLimit > 0 && state.roundNumber > state.settings.roundLimit) {
-      let bestId = player.id;
-      let bestWorth = -Infinity;
-      for (const pid of state.turnOrder) {
-        const p = state.players[pid];
-        if (!p || p.bankrupt) continue;
-        const worth = calculateNetWorth(state, pid);
-        if (worth > bestWorth) {
-          bestWorth = worth;
-          bestId = pid;
-        }
-      }
-      state.phase = 'GAME_OVER';
-      state.winnerId = bestId;
-      state.winReason = 'ROUND_LIMIT';
-      events.push({ type: 'GAME_ENDED', winnerId: bestId, reason: 'ROUND_LIMIT' });
-      return;
-    }
-  }
-
-  state.turnIndex = nextIdx;
-  state.phase = 'AWAIT_ROLL';
-  const nextPlayerId = getCurrentPlayerId(state);
-  events.push({ type: 'TURN_STARTED', playerId: nextPlayerId, roundNumber: state.roundNumber });
 }
 
 export function reduce(
@@ -560,6 +244,36 @@ export function reduce(
       handleDeclineProperty(state, player, events);
       return { state, events };
     }
+    case 'PLACE_BID': {
+      handlePlaceBid(state, action.playerId, action.amount, events);
+      return { state, events };
+    }
+    case 'PASS_AUCTION': {
+      handlePassAuction(state, action.playerId, events);
+      return { state, events };
+    }
+    case 'RESOLVE_AUCTION_TIMEOUT': {
+      handleResolveAuctionTimeout(state, events);
+      return { state, events };
+    }
+    case 'BUILD_BUILDING': {
+      handleBuildBuilding(state, action.playerId, action.tileIndex, events);
+      return { state, events };
+    }
+    case 'SELL_BUILDING': {
+      handleSellBuilding(state, action.playerId, action.tileIndex, events);
+      maybeSettlePendingDebt(state, events);
+      return { state, events };
+    }
+    case 'MORTGAGE_PROPERTY': {
+      handleMortgageProperty(state, action.playerId, action.tileIndex, events);
+      maybeSettlePendingDebt(state, events);
+      return { state, events };
+    }
+    case 'UNMORTGAGE_PROPERTY': {
+      handleUnmortgageProperty(state, action.playerId, action.tileIndex, events);
+      return { state, events };
+    }
     case 'PAY_TIMEOUT_FINE': {
       const player = assertCurrentPlayer(state, action.playerId);
       handlePayTimeoutFine(state, player, events);
@@ -570,16 +284,33 @@ export function reduce(
       handleUseTimeoutCard(state, player, events);
       return { state, events };
     }
+    case 'PROPOSE_TRADE': {
+      handleProposeTrade(
+        state,
+        action.playerId,
+        action.toPlayerId,
+        action.offer,
+        action.request,
+        events,
+      );
+      return { state, events };
+    }
+    case 'RESPOND_TRADE': {
+      handleRespondTrade(state, action.playerId, action.tradeId, action.decision, events);
+      maybeSettlePendingDebt(state, events);
+      return { state, events };
+    }
+    case 'DECLARE_BANKRUPTCY': {
+      const resume = handleDeclareBankruptcy(state, action.playerId, events);
+      if (resume !== null) {
+        resumeAfterDebtSettled(state, resume, events);
+      }
+      return { state, events };
+    }
     case 'END_TURN': {
       const player = assertCurrentPlayer(state, action.playerId);
       handleEndTurn(state, player, events);
       return { state, events };
-    }
-    default: {
-      throw new EngineError(
-        'UNSUPPORTED_ACTION',
-        `Action ${action.type} is not yet implemented in core engine.`,
-      );
     }
   }
 }

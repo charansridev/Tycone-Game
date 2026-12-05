@@ -1,5 +1,5 @@
 import { deriveRentTable } from '../engine/rent.js';
-import type { BoardTile, ColorGroup, Edition } from '../schemas/edition.js';
+import type { BoardTile, CardDefinition, ColorGroup, Edition } from '../schemas/edition.js';
 
 const GROUPS: ColorGroup[] = [
   { id: 'nepal', name: 'Nepal', flag: '🇳🇵', color: '#8b5cf6', houseCost: 50 },
@@ -73,6 +73,236 @@ const TILES: BoardTile[] = [
   city(39, 'Dubai', 'uae', 400, '🌆'),
 ];
 
+const SURPRISE_CARDS: CardDefinition[] = [
+  {
+    id: 'wt-sup-1',
+    deck: 'surprise',
+    title: 'Window Seat Upgrade!',
+    description: 'The airline bumped you to first class and gave you a voucher. Collect $150.',
+    effect: { type: 'GAIN', amount: 150 },
+  },
+  {
+    id: 'wt-sup-2',
+    deck: 'surprise',
+    title: 'Viral Street Food Reel',
+    description: 'Your dumpling review hit 5 million views! Collect $100.',
+    effect: { type: 'GAIN', amount: 100 },
+  },
+  {
+    id: 'wt-sup-3',
+    deck: 'surprise',
+    title: 'Overweight Suitcase',
+    description: 'Too many fridge magnets! Pay $50 excess baggage fee.',
+    effect: { type: 'LOSE', amount: 50 },
+  },
+  {
+    id: 'wt-sup-4',
+    deck: 'surprise',
+    title: 'Forgot Passport at Cafe',
+    description: 'Sprint back 3 spaces to grab your passport!',
+    effect: { type: 'MOVE_BACK', steps: 3 },
+  },
+  {
+    id: 'wt-sup-5',
+    deck: 'surprise',
+    title: 'Express Boarding Pass',
+    description: 'Fly straight to Start and collect your Boarding Pass bonus.',
+    effect: { type: 'MOVE_TO', tileIndex: 0, collectStart: true },
+  },
+  {
+    id: 'wt-sup-6',
+    deck: 'surprise',
+    title: 'Mumbai Bollywood Cameo',
+    description: 'You got cast as "Tourist #4"! Advance to Mumbai.',
+    effect: { type: 'MOVE_TO', tileIndex: 19, collectStart: true },
+  },
+  {
+    id: 'wt-sup-7',
+    deck: 'surprise',
+    title: 'Dubai Penthouse Detour',
+    description: 'Jet off directly to Dubai!',
+    effect: { type: 'MOVE_TO', tileIndex: 39, collectStart: true },
+  },
+  {
+    id: 'wt-sup-8',
+    deck: 'surprise',
+    title: 'Customs Paperwork Mix-Up',
+    description: 'Go directly to Time-Out. Do not pass Start.',
+    effect: { type: 'GO_TO_TIMEOUT' },
+  },
+  {
+    id: 'wt-sup-9',
+    deck: 'surprise',
+    title: 'VIP Lounge Fast-Track',
+    description: 'Keep this card to skip Time-Out whenever you need.',
+    effect: { type: 'JAIL_FREE' },
+  },
+  {
+    id: 'wt-sup-10',
+    deck: 'surprise',
+    title: 'Nearest Sky Hub',
+    description: 'Fly to the nearest Airport. If owned, pay double rent!',
+    effect: { type: 'NEAREST_AIRPORT', rentMultiplier: 2 },
+  },
+  {
+    id: 'wt-sup-11',
+    deck: 'surprise',
+    title: 'Backup Flight Connection',
+    description: 'Zoom to the nearest Airport. If owned, pay double rent!',
+    effect: { type: 'NEAREST_AIRPORT', rentMultiplier: 2 },
+  },
+  {
+    id: 'wt-sup-12',
+    deck: 'surprise',
+    title: 'Emergency Chai & Signal',
+    description: 'Head to the nearest Utility. If owned, roll dice and pay 10x!',
+    effect: { type: 'NEAREST_UTILITY', diceMultiplier: 10 },
+  },
+  {
+    id: 'wt-sup-13',
+    deck: 'surprise',
+    title: 'Monsoon Roof Tune-Up',
+    description: 'Maintain your properties: pay $25 per Homestay and $100 per Grand Palace.',
+    effect: { type: 'REPAIRS', perHomestay: 25, perPalace: 100 },
+  },
+  {
+    id: 'wt-sup-14',
+    deck: 'surprise',
+    title: 'Tour Guide Elected',
+    description: 'You organized the group tour! Pay each player $50 for snacks.',
+    effect: { type: 'PAY_ALL', amount: 50 },
+  },
+  {
+    id: 'wt-sup-15',
+    deck: 'surprise',
+    title: 'Currency Exchange Jackpot',
+    description: 'Zero commission! Collect $50 from the bank.',
+    effect: { type: 'GAIN', amount: 50 },
+  },
+  {
+    id: 'wt-sup-16',
+    deck: 'surprise',
+    title: 'Rio Carnival Parade',
+    description: 'Dance your way to Rio de Janeiro!',
+    effect: { type: 'MOVE_TO', tileIndex: 14, collectStart: true },
+  },
+];
+
+const LUCKY_BAG_CARDS: CardDefinition[] = [
+  {
+    id: 'wt-bag-1',
+    deck: 'lucky_bag',
+    title: 'Grandma’s Travel Envelope',
+    description: 'Found hidden cash in your backpack! Collect $200.',
+    effect: { type: 'GAIN', amount: 200 },
+  },
+  {
+    id: 'wt-bag-2',
+    deck: 'lucky_bag',
+    title: 'Souvenir Bargaining Master',
+    description: 'You haggled like a pro! Collect $100.',
+    effect: { type: 'GAIN', amount: 100 },
+  },
+  {
+    id: 'wt-bag-3',
+    deck: 'lucky_bag',
+    title: 'Postcard Stamp Splurge',
+    description: 'Sent postcards to everyone you know. Collect $25.',
+    effect: { type: 'GAIN', amount: 25 },
+  },
+  {
+    id: 'wt-bag-4',
+    deck: 'lucky_bag',
+    title: 'Tourist Selfie Tax',
+    description: 'Dropped your sunglasses in a fountain. Pay $50.',
+    effect: { type: 'LOSE', amount: 50 },
+  },
+  {
+    id: 'wt-bag-5',
+    deck: 'lucky_bag',
+    title: 'Wrong Bus Terminal',
+    description: 'Bought the wrong express ticket! Pay $100.',
+    effect: { type: 'LOSE', amount: 100 },
+  },
+  {
+    id: 'wt-bag-6',
+    deck: 'lucky_bag',
+    title: 'Group Photo Royalty',
+    description: 'Everyone wants your panoramic shot! Collect $20 from each player.',
+    effect: { type: 'COLLECT_FROM_ALL', amount: 20 },
+  },
+  {
+    id: 'wt-bag-7',
+    deck: 'lucky_bag',
+    title: 'Birthday on Board!',
+    description: 'Happy Birthday! Collect $50 from each player.',
+    effect: { type: 'COLLECT_FROM_ALL', amount: 50 },
+  },
+  {
+    id: 'wt-bag-8',
+    deck: 'lucky_bag',
+    title: 'Diplomatic Snack Pass',
+    description: 'Keep this card to exit Time-Out free of charge.',
+    effect: { type: 'JAIL_FREE' },
+  },
+  {
+    id: 'wt-bag-9',
+    deck: 'lucky_bag',
+    title: 'Siesta Alert',
+    description: 'Missed the boarding call! Go directly to Time-Out.',
+    effect: { type: 'GO_TO_TIMEOUT' },
+  },
+  {
+    id: 'wt-bag-10',
+    deck: 'lucky_bag',
+    title: 'Fresh Paint & Fairy Lights',
+    description: 'Seasonal refresh: pay $40 per Homestay and $115 per Grand Palace.',
+    effect: { type: 'REPAIRS', perHomestay: 40, perPalace: 115 },
+  },
+  {
+    id: 'wt-bag-11',
+    deck: 'lucky_bag',
+    title: 'Back to Square One',
+    description: 'Advance to Start and collect your Boarding Pass bonus.',
+    effect: { type: 'MOVE_TO', tileIndex: 0, collectStart: true },
+  },
+  {
+    id: 'wt-bag-12',
+    deck: 'lucky_bag',
+    title: 'Kathmandu Tea Detour',
+    description: 'Head to Kathmandu! Collect Start bonus if you pass Start.',
+    effect: { type: 'MOVE_TO', tileIndex: 1, collectStart: true },
+  },
+  {
+    id: 'wt-bag-13',
+    deck: 'lucky_bag',
+    title: 'Lost Map Check',
+    description: 'Walk back 2 steps to check the signpost.',
+    effect: { type: 'MOVE_BACK', steps: 2 },
+  },
+  {
+    id: 'wt-bag-14',
+    deck: 'lucky_bag',
+    title: 'Travel Blog Sponsorship',
+    description: 'Your travel diary got sponsored! Collect $75.',
+    effect: { type: 'GAIN', amount: 75 },
+  },
+  {
+    id: 'wt-bag-15',
+    deck: 'lucky_bag',
+    title: 'Roaming Data Surprise',
+    description: 'Forgot to turn off roaming! Pay $75.',
+    effect: { type: 'LOSE', amount: 75 },
+  },
+  {
+    id: 'wt-bag-16',
+    deck: 'lucky_bag',
+    title: 'Duty-Free Refund',
+    description: 'Tax refund approved at the terminal! Collect $45.',
+    effect: { type: 'GAIN', amount: 45 },
+  },
+];
+
 export const CORE_WORLD_TOUR_EDITION: Edition = {
   id: 'world-tour',
   name: 'World Tour',
@@ -85,6 +315,6 @@ export const CORE_WORLD_TOUR_EDITION: Edition = {
   },
   groups: GROUPS,
   tiles: TILES,
-  surpriseCards: [],
-  luckyBagCards: [],
+  surpriseCards: SURPRISE_CARDS,
+  luckyBagCards: LUCKY_BAG_CARDS,
 };

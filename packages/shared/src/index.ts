@@ -7,4 +7,5 @@ export * from './types/game.js';
 export * from './engine/rent.js';
 export * from './engine/createGame.js';
 export * from './engine/reduce.js';
+export * from './engine/botPolicy.js';
 export * from './editions/coreBoard.js';

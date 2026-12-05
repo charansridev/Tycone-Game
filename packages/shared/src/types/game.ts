@@ -57,16 +57,34 @@ export interface ActiveAuction {
   queueTileIndices: number[];
   /** Phase to return to once the auction (and any queued auctions) finishes */
   returnPhase: 'AWAIT_ROLL' | 'AWAIT_END_TURN';
+  /** When true, ending the auction advances to the next player's turn (bank bankruptcy) */
+  advanceTurnOnFinish?: boolean;
 }
 
 export type ResumeAfterDebt =
-  { type: 'NONE' } | { type: 'MOVE_AFTER_TIMEOUT'; steps: number } | { type: 'CONTINUE_TURN' };
+  | { type: 'NONE' }
+  | { type: 'MOVE_AFTER_TIMEOUT'; steps: number }
+  | { type: 'CONTINUE_TURN' }
+  | { type: 'START_TURN' };
+
+export interface QueuedDebtItem {
+  debtorId: string;
+  creditorId: string | null;
+  amount: number;
+  reason: string;
+  depositToHolidayPot?: boolean;
+}
 
 export interface PendingDebt {
   debtorId: string;
   creditorId: string | null; // null means owed to bank
   amount: number;
   reason: string;
+  depositToHolidayPot?: boolean;
+  /** For PAY_ALL when split across multiple active opponents */
+  splitCreditorIds?: string[];
+  /** Remaining debts to collect (e.g. COLLECT_FROM_ALL) */
+  followUpQueue?: QueuedDebtItem[];
   resumeAfterDebt: ResumeAfterDebt;
 }
 

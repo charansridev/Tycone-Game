@@ -191,7 +191,7 @@ describe('doubles and Time-Out rules', () => {
   });
 
   it('exits Time-Out on doubles without extra roll, or after 3 failed attempts by paying $50', () => {
-    let state = makeGame();
+    let state = makeGame({ auctionUnbought: false });
     getPlayer(state, 'p1').inTimeout = true;
     getPlayer(state, 'p1').position = TIMEOUT_TILE_INDEX;
 
@@ -208,7 +208,7 @@ describe('doubles and Time-Out rules', () => {
     expect(afterDecline.state.phase).toBe('AWAIT_END_TURN');
 
     // 3 failed non-doubles attempts
-    state = makeGame();
+    state = makeGame({ auctionUnbought: false });
     getPlayer(state, 'p1').inTimeout = true;
     getPlayer(state, 'p1').position = TIMEOUT_TILE_INDEX;
 
@@ -222,10 +222,10 @@ describe('doubles and Time-Out rules', () => {
       state = reduce(state, { type: 'END_TURN', playerId: 'p2' }).state;
     }
 
-    const third = reduce(state, { type: 'ROLL_DICE', playerId: 'p1' }, { forcedDice: [2, 5] });
+    const third = reduce(state, { type: 'ROLL_DICE', playerId: 'p1' }, { forcedDice: [4, 6] });
     expect(third.state.players.p1?.inTimeout).toBe(false);
     expect(third.state.players.p1?.cash).toBe(1450);
-    expect(third.state.players.p1?.position).toBe(17);
+    expect(third.state.players.p1?.position).toBe(20);
   });
 });
 
@@ -321,7 +321,7 @@ describe('buying, rent, and taxes', () => {
   });
 
   it('charges taxes and handles vacationCash Holiday pot', () => {
-    let state = makeGame({ vacationCash: true });
+    let state = makeGame({ vacationCash: true, auctionUnbought: false });
     state = reduce(state, { type: 'ROLL_DICE', playerId: 'p1' }, { forcedDice: [1, 3] }).state; // tile 4 Income Tax $200
     expect(state.players.p1?.cash).toBe(1300);
     expect(state.bank.holidayPot).toBe(200);

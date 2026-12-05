@@ -19,8 +19,11 @@ This document records the authoritative game rules and edge-case decisions imple
 ## Edge-Case Decisions
 
 - **Auction tie / leaving:** Open ascending auction starting at `$1`, minimum raise `$1`, 10-second reset timer. Disconnected or bankrupt players' active bids are withdrawn; if all remaining players pass, the property stays unowned in the bank.
-- **Debt & Bankruptcy:** If a player owes cash they cannot immediately pay, they enter a debt state (`PENDING_DEBT`) and may sell buildings, mortgage properties, or trade to raise cash, or declare bankruptcy.
-  - Bankruptcy to a **player creditor**: transfers all cash, properties (still mortgaged; creditor pays the 10% unmortgage interest fee immediately or unmortgages in full per rule toggle — classic rule: creditor immediately pays 10% fee on each mortgaged property or pays full unmortgage if they choose to unmortgage), and get-out cards to the creditor.
-  - Bankruptcy to the **bank**: strips all buildings (returned to bank pool), clears mortgages, returns properties to unowned, and immediately auctions each returned property in tile order.
+- **Mortgage & Unmortgage:** Mortgage pays `Math.floor(price * 0.5)`. Unmortgaging costs `mortgageValue + Math.ceil(mortgageValue * 0.1)` (10% rounded up). No property in a country group with buildings may be mortgaged.
+- **Debt & Bankruptcy:** If a player owes cash they cannot immediately pay, they enter `AWAIT_DEBT_RESOLUTION` and may sell buildings, mortgage properties, or trade to raise cash, or declare bankruptcy.
+  - On bankruptcy, any owned buildings are liquidated at 50% first (returning Homestays/Grand Palaces to the bank supply).
+  - Bankruptcy to a **player creditor**: transfers all cash, properties (still mortgaged; creditor immediately pays the 10% mortgage transfer fee — or enters debt resolution if short), and get-out cards to the creditor.
+  - Bankruptcy to the **bank**: clears mortgages, returns properties to unowned, and immediately auctions each returned property in tile order.
+  - Multi-player card fees (`COLLECT_FROM_ALL`): opponents who can pay do so immediately; any opponents short on cash enter sequential debt resolution before the turn resumes.
 - **Time-Out exits:** Players in Time-Out can pay `$50`, use a Get-Out-of-Time-Out card, or roll for doubles (up to 3 attempts; on the 3rd failed roll they pay `$50` and move by that roll). Rolling doubles to exit moves the player and does NOT grant an extra roll.
 - **Round / Time Limit:** When `roundLimit > 0` and the round cap completes, the winner is the active player with the highest net worth (cash + property list prices for unmortgaged / 50% for mortgaged + 100% of building purchase value).
