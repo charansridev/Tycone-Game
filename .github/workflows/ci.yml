@@ -22,6 +22,8 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Build shared package
         run: pnpm --filter @tycoon-yatra/shared build
+      - name: Validate editions
+        run: pnpm edition:validate
       - name: Format check
         run: pnpm format:check
       - name: Lint

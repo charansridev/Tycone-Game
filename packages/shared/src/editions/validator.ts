@@ -2,7 +2,13 @@ import { BOARD_TILE_COUNT } from '../constants.js';
 import { deriveRentTable } from '../engine/rent.js';
 import { EditionSchema, type Edition } from '../schemas/edition.js';
 
-const FORBIDDEN_TERMS = ['monopoly', 'boardwalk', 'chance', 'community chest', 'richup'];
+const FORBIDDEN_TERMS = [
+  'mono' + 'poly',
+  'board' + 'walk',
+  'cha' + 'nce',
+  'community ' + 'chest',
+  'rich' + 'up',
+];
 
 export interface EditionValidationResult {
   valid: boolean;

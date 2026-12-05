@@ -886,25 +886,36 @@ export class RoomManager {
     }
 
     if (room.status === 'LOBBY') {
-      const idx = room.members.findIndex((m) => m.id === session.playerId);
-      if (idx !== -1) {
-        const [removed] = room.members.splice(idx, 1);
-        if (removed?.isHost) {
-          const nextHuman = room.members.find((m) => !m.isBot);
-          if (nextHuman) {
-            nextHuman.isHost = true;
-            nextHuman.ready = true;
-            room.hostId = nextHuman.id;
+      const member = room.members.find((m) => m.id === session.playerId);
+      if (!member) return;
+      member.socketId = null;
+      member.connected = false;
+      this.emitRoomState(room);
+
+      if (member.disconnectTimer) clearTimeout(member.disconnectTimer);
+      member.disconnectTimer = setTimeout(() => {
+        member.disconnectTimer = undefined;
+        if (member.connected || room.status !== 'LOBBY') return;
+        const idx = room.members.findIndex((m) => m.id === member.id);
+        if (idx !== -1) {
+          room.members.splice(idx, 1);
+          if (member.isHost) {
+            const nextHuman = room.members.find((m) => !m.isBot);
+            if (nextHuman) {
+              nextHuman.isHost = true;
+              nextHuman.ready = true;
+              room.hostId = nextHuman.id;
+            }
           }
         }
-      }
-      const anyHuman = room.members.some((m) => !m.isBot);
-      if (!anyHuman) {
-        this.clearRoomTimers(room);
-        this.store.delete(room.roomCode);
-        return;
-      }
-      this.emitRoomState(room);
+        const anyHuman = room.members.some((m) => !m.isBot);
+        if (!anyHuman) {
+          this.clearRoomTimers(room);
+          this.store.delete(room.roomCode);
+          return;
+        }
+        this.emitRoomState(room);
+      }, 30_000);
       return;
     }
 
