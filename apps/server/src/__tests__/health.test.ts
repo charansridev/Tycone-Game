@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { createAppServer } from '../index.js';
 
-describe('server scaffold', () => {
+describe('server health endpoint', () => {
   it('responds with ok: true on /health', async () => {
-    const { httpServer } = createAppServer('http://localhost:3000');
+    const { httpServer, close } = createAppServer({ clientOrigin: 'http://localhost:3000' });
     await new Promise<void>((resolve) => {
       httpServer.listen(0, () => {
         resolve();
@@ -21,12 +21,7 @@ describe('server scaffold', () => {
       expect(json.ok).toBe(true);
       expect(json.service).toContain('Tycoon Yatra');
     } finally {
-      await new Promise<void>((resolve, reject) => {
-        httpServer.close((err) => {
-          if (err) reject(err);
-          else resolve();
-        });
-      });
+      await close();
     }
   });
 });

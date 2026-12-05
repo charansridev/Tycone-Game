@@ -3,6 +3,7 @@ export * from './rng.js';
 export * from './schemas/settings.js';
 export * from './schemas/edition.js';
 export * from './schemas/actions.js';
+export * from './schemas/socket.js';
 export * from './types/game.js';
 export * from './engine/rent.js';
 export * from './engine/createGame.js';
