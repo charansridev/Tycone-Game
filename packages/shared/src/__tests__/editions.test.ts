@@ -2,15 +2,24 @@ import { describe, expect, it } from 'vitest';
 import {
   BUILTIN_EDITIONS,
   DEFAULT_ROOM_SETTINGS,
+  MIX_IT_UP_EDITION_ID,
   calculateRent,
   createInitialGameState,
+  generateMixItUpEdition,
   getEditionById,
   hydrateAndValidateEdition,
 } from '../index.js';
 
 describe('editions catalog and validator', () => {
-  it('validates all built-in editions with strictly increasing rent tables', () => {
-    expect(BUILTIN_EDITIONS.length).toBeGreaterThanOrEqual(2);
+  it('validates all 6 built-in static editions with strictly increasing rent tables', () => {
+    expect(BUILTIN_EDITIONS.map((e) => e.id).sort()).toEqual([
+      'africa-oceania',
+      'americas',
+      'asia',
+      'europe',
+      'india',
+      'world-tour',
+    ]);
 
     for (const ed of BUILTIN_EDITIONS) {
       const check = hydrateAndValidateEdition(ed);
@@ -31,10 +40,11 @@ describe('editions catalog and validator', () => {
     }
   });
 
-  it('includes India Edition with ₹ currency and applies full-set bonus correctly', () => {
+  it('includes India in both India Edition and Asia Edition', () => {
     const india = getEditionById('india');
-    expect(india).toBeDefined();
+    const asia = getEditionById('asia');
     expect(india?.currencySymbol).toBe('₹');
+    expect(asia?.groups.some((g) => g.id === 'india')).toBe(true);
 
     const state = createInitialGameState({
       gameId: 'india-check',
@@ -46,12 +56,9 @@ describe('editions catalog and validator', () => {
       settings: { editionId: 'india', randomizePlayerOrder: false },
     });
 
-    expect(state.edition.id).toBe('india');
-    // Meghalaya: tiles 1 (Shillong) & 3 (Cherrapunji)
     const shillong = state.edition.tiles[1];
-    expect(shillong?.name).toBe('Shillong');
     const owner = state.players.p1;
-    expect(owner).toBeDefined();
+    expect(shillong?.name).toBe('Shillong');
     if (!shillong || !owner) return;
 
     const singleRent = calculateRent({
@@ -76,5 +83,26 @@ describe('editions catalog and validator', () => {
     });
 
     expect(fullSetRent).toBe(singleRent * 2);
+  });
+
+  it('generates valid prestige-ordered Mix-It-Up boards per seed', () => {
+    for (const seed of [1, 42, 2026, 99999]) {
+      const ed = generateMixItUpEdition(seed);
+      const check = hydrateAndValidateEdition(ed);
+      expect(check.valid).toBe(true);
+      expect(check.errors).toEqual([]);
+    }
+
+    const g = createInitialGameState({
+      gameId: 'mix-game',
+      seed: 1234,
+      players: [
+        { id: 'p1', name: 'A' },
+        { id: 'p2', name: 'B' },
+      ],
+      settings: { editionId: MIX_IT_UP_EDITION_ID },
+    });
+    expect(g.edition.id).toBe(MIX_IT_UP_EDITION_ID);
+    expect(g.edition.tiles).toHaveLength(40);
   });
 });

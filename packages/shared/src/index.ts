@@ -12,3 +12,4 @@ export * from './engine/botPolicy.js';
 export * from './editions/coreBoard.js';
 export * from './editions/validator.js';
 export * from './editions/generated.js';
+export * from './editions/mixItUp.js';

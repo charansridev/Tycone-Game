@@ -3,6 +3,8 @@
 import {
   BUILTIN_EDITIONS,
   BUILTIN_EDITION_MAP,
+  MIX_IT_UP_EDITION_ID,
+  generateMixItUpEdition,
   type BotDifficulty,
   type RoomPublicState,
   type RoomSettings,
@@ -38,7 +40,10 @@ export function LobbyView({
 
   const me = room.members.find((m) => m.id === playerId);
   const isHost = me?.isHost ?? false;
-  const selectedEdition = BUILTIN_EDITION_MAP[room.settings.editionId] ?? BUILTIN_EDITIONS[0];
+  const selectedEdition =
+    room.settings.editionId === MIX_IT_UP_EDITION_ID
+      ? generateMixItUpEdition(2026)
+      : (BUILTIN_EDITION_MAP[room.settings.editionId] ?? BUILTIN_EDITIONS[0]);
 
   const allOthersReady = room.members.filter((m) => !m.isHost && !m.isBot).every((m) => m.ready);
   const canStart = room.members.length >= 2 && (allOthersReady || room.settings.fillBots);
@@ -276,6 +281,7 @@ export function LobbyView({
                   {ed.name} ({ed.currencySymbol})
                 </option>
               ))}
+              <option value={MIX_IT_UP_EDITION_ID}>Mix-It-Up (Random World) ($)</option>
             </select>
             {selectedEdition && <BoardPreview edition={selectedEdition} />}
           </div>

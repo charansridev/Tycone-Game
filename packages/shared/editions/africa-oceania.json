@@ -1,0 +1,435 @@
+{
+  "id": "africa-oceania",
+  "name": "Africa & Oceania",
+  "description": "Explore 8 vibrant nations across Africa and Oceania from Accra to Sydney.",
+  "currencySymbol": "$",
+  "theme": {
+    "boardBg": "#fef3c7",
+    "centerBg": "#fffbeb",
+    "accentColor": "#d97706"
+  },
+  "groups": [
+    { "id": "ghana", "name": "Ghana", "flag": "🇬🇭", "color": "#8b5cf6", "houseCost": 50 },
+    { "id": "kenya", "name": "Kenya", "flag": "🇰🇪", "color": "#06b6d4", "houseCost": 50 },
+    { "id": "morocco", "name": "Morocco", "flag": "🇲🇦", "color": "#ec4899", "houseCost": 100 },
+    { "id": "egypt", "name": "Egypt", "flag": "🇪🇬", "color": "#f97316", "houseCost": 100 },
+    {
+      "id": "south-africa",
+      "name": "South Africa",
+      "flag": "🇿🇦",
+      "color": "#ef4444",
+      "houseCost": 150
+    },
+    { "id": "fiji", "name": "Fiji", "flag": "🇫🇯", "color": "#eab308", "houseCost": 150 },
+    {
+      "id": "new-zealand",
+      "name": "New Zealand",
+      "flag": "🇳🇿",
+      "color": "#10b981",
+      "houseCost": 200
+    },
+    { "id": "australia", "name": "Australia", "flag": "🇦🇺", "color": "#3b82f6", "houseCost": 200 }
+  ],
+  "tiles": [
+    {
+      "index": 0,
+      "type": "start",
+      "name": "Start",
+      "subtitle": "Collect Boarding Pass bonus",
+      "icon": "🛫"
+    },
+    { "index": 1, "type": "city", "name": "Kumasi", "groupId": "ghana", "price": 60, "icon": "🥁" },
+    { "index": 2, "type": "lucky_bag", "name": "Lucky Bag", "icon": "🎒" },
+    { "index": 3, "type": "city", "name": "Accra", "groupId": "ghana", "price": 60, "icon": "🌊" },
+    { "index": 4, "type": "tax", "name": "Harbor Tax", "taxAmount": 200, "icon": "🧾" },
+    { "index": 5, "type": "airport", "name": "Savanna Hub", "price": 200, "icon": "✈️" },
+    {
+      "index": 6,
+      "type": "city",
+      "name": "Mombasa",
+      "groupId": "kenya",
+      "price": 100,
+      "icon": "🌴"
+    },
+    { "index": 7, "type": "surprise", "name": "Surprise", "icon": "🎁" },
+    {
+      "index": 8,
+      "type": "city",
+      "name": "Nakuru",
+      "groupId": "kenya",
+      "price": 100,
+      "icon": "🦒"
+    },
+    {
+      "index": 9,
+      "type": "city",
+      "name": "Nairobi",
+      "groupId": "kenya",
+      "price": 120,
+      "icon": "🌆"
+    },
+    { "index": 10, "type": "timeout", "name": "Time-Out", "subtitle": "Reef Watch", "icon": "⏳" },
+    {
+      "index": 11,
+      "type": "city",
+      "name": "Fez",
+      "groupId": "morocco",
+      "price": 140,
+      "icon": "🏺"
+    },
+    { "index": 12, "type": "utility", "name": "Solar Microgrid", "price": 150, "icon": "☀️" },
+    {
+      "index": 13,
+      "type": "city",
+      "name": "Marrakesh",
+      "groupId": "morocco",
+      "price": 140,
+      "icon": "🕌"
+    },
+    {
+      "index": 14,
+      "type": "city",
+      "name": "Casablanca",
+      "groupId": "morocco",
+      "price": 160,
+      "icon": "🌊"
+    },
+    { "index": 15, "type": "airport", "name": "Nile Sky Hub", "price": 200, "icon": "✈️" },
+    {
+      "index": 16,
+      "type": "city",
+      "name": "Luxor",
+      "groupId": "egypt",
+      "price": 180,
+      "icon": "🏛️"
+    },
+    { "index": 17, "type": "lucky_bag", "name": "Lucky Bag", "icon": "🎒" },
+    {
+      "index": 18,
+      "type": "city",
+      "name": "Alexandria",
+      "groupId": "egypt",
+      "price": 180,
+      "icon": "⚓"
+    },
+    {
+      "index": 19,
+      "type": "city",
+      "name": "Cairo",
+      "groupId": "egypt",
+      "price": 200,
+      "icon": "🐪"
+    },
+    { "index": 20, "type": "holiday", "name": "Holiday", "subtitle": "Coral Lagoon", "icon": "⛱️" },
+    {
+      "index": 21,
+      "type": "city",
+      "name": "Durban",
+      "groupId": "south-africa",
+      "price": 220,
+      "icon": "🏄"
+    },
+    { "index": 22, "type": "surprise", "name": "Surprise", "icon": "🎁" },
+    {
+      "index": 23,
+      "type": "city",
+      "name": "Johannesburg",
+      "groupId": "south-africa",
+      "price": 220,
+      "icon": "🏙️"
+    },
+    {
+      "index": 24,
+      "type": "city",
+      "name": "Cape Town",
+      "groupId": "south-africa",
+      "price": 240,
+      "icon": "⛰️"
+    },
+    { "index": 25, "type": "airport", "name": "Coral Sea Hub", "price": 200, "icon": "✈️" },
+    { "index": 26, "type": "city", "name": "Nadi", "groupId": "fiji", "price": 260, "icon": "🌺" },
+    {
+      "index": 27,
+      "type": "city",
+      "name": "Lautoka",
+      "groupId": "fiji",
+      "price": 260,
+      "icon": "🥥"
+    },
+    { "index": 28, "type": "utility", "name": "Ocean Wi-Fi Cable", "price": 150, "icon": "📡" },
+    { "index": 29, "type": "city", "name": "Suva", "groupId": "fiji", "price": 280, "icon": "🏝️" },
+    { "index": 30, "type": "go_to_timeout", "name": "Go To Time-Out", "icon": "🚨" },
+    {
+      "index": 31,
+      "type": "city",
+      "name": "Queenstown",
+      "groupId": "new-zealand",
+      "price": 300,
+      "icon": "🏔️"
+    },
+    {
+      "index": 32,
+      "type": "city",
+      "name": "Wellington",
+      "groupId": "new-zealand",
+      "price": 300,
+      "icon": "🌬️"
+    },
+    { "index": 33, "type": "lucky_bag", "name": "Lucky Bag", "icon": "🎒" },
+    {
+      "index": 34,
+      "type": "city",
+      "name": "Auckland",
+      "groupId": "new-zealand",
+      "price": 320,
+      "icon": "⛵"
+    },
+    { "index": 35, "type": "airport", "name": "Southern Cross Hub", "price": 200, "icon": "✈️" },
+    { "index": 36, "type": "surprise", "name": "Surprise", "icon": "🎁" },
+    {
+      "index": 37,
+      "type": "city",
+      "name": "Melbourne",
+      "groupId": "australia",
+      "price": 350,
+      "icon": "☕"
+    },
+    { "index": 38, "type": "tax", "name": "Luxury Tax", "taxAmount": 100, "icon": "💎" },
+    {
+      "index": 39,
+      "type": "city",
+      "name": "Sydney",
+      "groupId": "australia",
+      "price": 400,
+      "icon": "🦘"
+    }
+  ],
+  "surpriseCards": [
+    {
+      "id": "ao-sup-1",
+      "deck": "surprise",
+      "title": "Scenic Reef Flight",
+      "description": "Window seat upgrade! Collect $150.",
+      "effect": { "type": "GAIN", "amount": 150 }
+    },
+    {
+      "id": "ao-sup-2",
+      "deck": "surprise",
+      "title": "Wildlife Photo Prize",
+      "description": "Featured on the cover! Collect $100.",
+      "effect": { "type": "GAIN", "amount": 100 }
+    },
+    {
+      "id": "ao-sup-3",
+      "deck": "surprise",
+      "title": "Surfboard Baggage Fee",
+      "description": "Oversize board! Pay $50.",
+      "effect": { "type": "LOSE", "amount": 50 }
+    },
+    {
+      "id": "ao-sup-4",
+      "deck": "surprise",
+      "title": "Tide Came In",
+      "description": "Step back 3 spaces.",
+      "effect": { "type": "MOVE_BACK", "steps": 3 }
+    },
+    {
+      "id": "ao-sup-5",
+      "deck": "surprise",
+      "title": "Cross-Ocean Hop",
+      "description": "Fly straight to Start and collect your bonus.",
+      "effect": { "type": "MOVE_TO", "tileIndex": 0, "collectStart": true }
+    },
+    {
+      "id": "ao-sup-6",
+      "deck": "surprise",
+      "title": "Cairo River Cruise",
+      "description": "Advance to Cairo!",
+      "effect": { "type": "MOVE_TO", "tileIndex": 19, "collectStart": true }
+    },
+    {
+      "id": "ao-sup-7",
+      "deck": "surprise",
+      "title": "Sydney Harbour Fireworks",
+      "description": "Fly straight to Sydney!",
+      "effect": { "type": "MOVE_TO", "tileIndex": 39, "collectStart": true }
+    },
+    {
+      "id": "ao-sup-8",
+      "deck": "surprise",
+      "title": "Sand in the Gears",
+      "description": "Go directly to Time-Out.",
+      "effect": { "type": "GO_TO_TIMEOUT" }
+    },
+    {
+      "id": "ao-sup-9",
+      "deck": "surprise",
+      "title": "Island Skipper Pass",
+      "description": "Keep this card to exit Time-Out free.",
+      "effect": { "type": "JAIL_FREE" }
+    },
+    {
+      "id": "ao-sup-10",
+      "deck": "surprise",
+      "title": "Nearest Sky Hub",
+      "description": "Fly to nearest Hub! If owned, pay double rent.",
+      "effect": { "type": "NEAREST_AIRPORT", "rentMultiplier": 2 }
+    },
+    {
+      "id": "ao-sup-11",
+      "deck": "surprise",
+      "title": "Trade Winds Charter",
+      "description": "Board nearest Hub! If owned, pay double rent.",
+      "effect": { "type": "NEAREST_AIRPORT", "rentMultiplier": 2 }
+    },
+    {
+      "id": "ao-sup-12",
+      "deck": "surprise",
+      "title": "Solar & Cable Boost",
+      "description": "Head to nearest Utility. If owned, roll dice and pay 10x!",
+      "effect": { "type": "NEAREST_UTILITY", "diceMultiplier": 10 }
+    },
+    {
+      "id": "ao-sup-13",
+      "deck": "surprise",
+      "title": "Coastal Roof Check",
+      "description": "Pay $25 per Homestay and $100 per Grand Palace.",
+      "effect": { "type": "REPAIRS", "perHomestay": 25, "perPalace": 100 }
+    },
+    {
+      "id": "ao-sup-14",
+      "deck": "surprise",
+      "title": "Barbecue Host",
+      "description": "Brought snacks for everyone! Pay each player $50.",
+      "effect": { "type": "PAY_ALL", "amount": 50 }
+    },
+    {
+      "id": "ao-sup-15",
+      "deck": "surprise",
+      "title": "Mint Tea Bonus",
+      "description": "Collect $50.",
+      "effect": { "type": "GAIN", "amount": 50 }
+    },
+    {
+      "id": "ao-sup-16",
+      "deck": "surprise",
+      "title": "Casablanca Breeze",
+      "description": "Head straight to Casablanca!",
+      "effect": { "type": "MOVE_TO", "tileIndex": 14, "collectStart": true }
+    }
+  ],
+  "luckyBagCards": [
+    {
+      "id": "ao-bag-1",
+      "deck": "lucky_bag",
+      "title": "Coral Pearl Find",
+      "description": "Lucky beachcombing! Collect $200.",
+      "effect": { "type": "GAIN", "amount": 200 }
+    },
+    {
+      "id": "ao-bag-2",
+      "deck": "lucky_bag",
+      "title": "Craft Market Deal",
+      "description": "Great find! Collect $100.",
+      "effect": { "type": "GAIN", "amount": 100 }
+    },
+    {
+      "id": "ao-bag-3",
+      "deck": "lucky_bag",
+      "title": "Flat White Voucher",
+      "description": "Collect $25.",
+      "effect": { "type": "GAIN", "amount": 25 }
+    },
+    {
+      "id": "ao-bag-4",
+      "deck": "lucky_bag",
+      "title": "Sunscreen Splurge",
+      "description": "Pay $50.",
+      "effect": { "type": "LOSE", "amount": 50 }
+    },
+    {
+      "id": "ao-bag-5",
+      "deck": "lucky_bag",
+      "title": "Whale Watch Charter",
+      "description": "Pay $100.",
+      "effect": { "type": "LOSE", "amount": 100 }
+    },
+    {
+      "id": "ao-bag-6",
+      "deck": "lucky_bag",
+      "title": "Safari Jeep Split",
+      "description": "Collect $20 from each player.",
+      "effect": { "type": "COLLECT_FROM_ALL", "amount": 20 }
+    },
+    {
+      "id": "ao-bag-7",
+      "deck": "lucky_bag",
+      "title": "Island Feast",
+      "description": "Collect $50 from each player.",
+      "effect": { "type": "COLLECT_FROM_ALL", "amount": 50 }
+    },
+    {
+      "id": "ao-bag-8",
+      "deck": "lucky_bag",
+      "title": "Harbor Pilot Pass",
+      "description": "Keep this card to exit Time-Out free.",
+      "effect": { "type": "JAIL_FREE" }
+    },
+    {
+      "id": "ao-bag-9",
+      "deck": "lucky_bag",
+      "title": "Trade Wind Calm",
+      "description": "Becalmed! Go directly to Time-Out.",
+      "effect": { "type": "GO_TO_TIMEOUT" }
+    },
+    {
+      "id": "ao-bag-10",
+      "deck": "lucky_bag",
+      "title": "Veranda Paint",
+      "description": "Pay $40 per Homestay and $115 per Grand Palace.",
+      "effect": { "type": "REPAIRS", "perHomestay": 40, "perPalace": 115 }
+    },
+    {
+      "id": "ao-bag-11",
+      "deck": "lucky_bag",
+      "title": "Back to Start",
+      "description": "Advance to Start and collect your bonus.",
+      "effect": { "type": "MOVE_TO", "tileIndex": 0, "collectStart": true }
+    },
+    {
+      "id": "ao-bag-12",
+      "deck": "lucky_bag",
+      "title": "Kumasi Drumming",
+      "description": "Head to Kumasi!",
+      "effect": { "type": "MOVE_TO", "tileIndex": 1, "collectStart": true }
+    },
+    {
+      "id": "ao-bag-13",
+      "deck": "lucky_bag",
+      "title": "Dropped Compass",
+      "description": "Walk back 2 spaces.",
+      "effect": { "type": "MOVE_BACK", "steps": 2 }
+    },
+    {
+      "id": "ao-bag-14",
+      "deck": "lucky_bag",
+      "title": "Postcard Contest",
+      "description": "Collect $75.",
+      "effect": { "type": "GAIN", "amount": 75 }
+    },
+    {
+      "id": "ao-bag-15",
+      "deck": "lucky_bag",
+      "title": "Ferry Ticket Fee",
+      "description": "Pay $75.",
+      "effect": { "type": "LOSE", "amount": 75 }
+    },
+    {
+      "id": "ao-bag-16",
+      "deck": "lucky_bag",
+      "title": "Souvenir Refund",
+      "description": "Collect $45.",
+      "effect": { "type": "GAIN", "amount": 45 }
+    }
+  ]
+}

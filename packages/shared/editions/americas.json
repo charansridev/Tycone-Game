@@ -1,0 +1,443 @@
+{
+  "id": "americas",
+  "name": "Americas Edition",
+  "description": "Fly north to south across 8 Americas nations from Cusco to New York.",
+  "currencySymbol": "$",
+  "theme": {
+    "boardBg": "#dcfce7",
+    "centerBg": "#f0fdf4",
+    "accentColor": "#16a34a"
+  },
+  "groups": [
+    { "id": "peru", "name": "Peru", "flag": "🇵🇪", "color": "#8b5cf6", "houseCost": 50 },
+    { "id": "colombia", "name": "Colombia", "flag": "🇨🇴", "color": "#06b6d4", "houseCost": 50 },
+    { "id": "mexico", "name": "Mexico", "flag": "🇲🇽", "color": "#ec4899", "houseCost": 100 },
+    { "id": "chile", "name": "Chile", "flag": "🇨🇱", "color": "#f97316", "houseCost": 100 },
+    { "id": "brazil", "name": "Brazil", "flag": "🇧🇷", "color": "#ef4444", "houseCost": 150 },
+    { "id": "argentina", "name": "Argentina", "flag": "🇦🇷", "color": "#eab308", "houseCost": 150 },
+    { "id": "canada", "name": "Canada", "flag": "🇨🇦", "color": "#10b981", "houseCost": 200 },
+    { "id": "usa", "name": "United States", "flag": "🇺🇸", "color": "#3b82f6", "houseCost": 200 }
+  ],
+  "tiles": [
+    {
+      "index": 0,
+      "type": "start",
+      "name": "Start",
+      "subtitle": "Collect Boarding Pass bonus",
+      "icon": "🛫"
+    },
+    { "index": 1, "type": "city", "name": "Cusco", "groupId": "peru", "price": 60, "icon": "🦙" },
+    { "index": 2, "type": "lucky_bag", "name": "Lucky Bag", "icon": "🎒" },
+    { "index": 3, "type": "city", "name": "Lima", "groupId": "peru", "price": 60, "icon": "🌊" },
+    { "index": 4, "type": "tax", "name": "Customs Duty", "taxAmount": 200, "icon": "🧾" },
+    { "index": 5, "type": "airport", "name": "Andes Hub", "price": 200, "icon": "✈️" },
+    {
+      "index": 6,
+      "type": "city",
+      "name": "Cartagena",
+      "groupId": "colombia",
+      "price": 100,
+      "icon": "🏰"
+    },
+    { "index": 7, "type": "surprise", "name": "Surprise", "icon": "🎁" },
+    {
+      "index": 8,
+      "type": "city",
+      "name": "Medellin",
+      "groupId": "colombia",
+      "price": 100,
+      "icon": "🌺"
+    },
+    {
+      "index": 9,
+      "type": "city",
+      "name": "Bogota",
+      "groupId": "colombia",
+      "price": 120,
+      "icon": "⛰️"
+    },
+    { "index": 10, "type": "timeout", "name": "Time-Out", "subtitle": "Taco Stop", "icon": "⏳" },
+    {
+      "index": 11,
+      "type": "city",
+      "name": "Oaxaca",
+      "groupId": "mexico",
+      "price": 140,
+      "icon": "🌮"
+    },
+    { "index": 12, "type": "utility", "name": "Coffee Roasters", "price": 150, "icon": "☕" },
+    {
+      "index": 13,
+      "type": "city",
+      "name": "Cancun",
+      "groupId": "mexico",
+      "price": 140,
+      "icon": "🏖️"
+    },
+    {
+      "index": 14,
+      "type": "city",
+      "name": "Mexico City",
+      "groupId": "mexico",
+      "price": 160,
+      "icon": "🏛️"
+    },
+    { "index": 15, "type": "airport", "name": "Caribbean Hub", "price": 200, "icon": "✈️" },
+    {
+      "index": 16,
+      "type": "city",
+      "name": "Valparaiso",
+      "groupId": "chile",
+      "price": 180,
+      "icon": "🎨"
+    },
+    { "index": 17, "type": "lucky_bag", "name": "Lucky Bag", "icon": "🎒" },
+    {
+      "index": 18,
+      "type": "city",
+      "name": "Patagonia",
+      "groupId": "chile",
+      "price": 180,
+      "icon": "🏔️"
+    },
+    {
+      "index": 19,
+      "type": "city",
+      "name": "Santiago",
+      "groupId": "chile",
+      "price": 200,
+      "icon": "🌆"
+    },
+    {
+      "index": 20,
+      "type": "holiday",
+      "name": "Holiday",
+      "subtitle": "Beach Hammock",
+      "icon": "⛱️"
+    },
+    {
+      "index": 21,
+      "type": "city",
+      "name": "Salvador",
+      "groupId": "brazil",
+      "price": 220,
+      "icon": "🥁"
+    },
+    { "index": 22, "type": "surprise", "name": "Surprise", "icon": "🎁" },
+    {
+      "index": 23,
+      "type": "city",
+      "name": "São Paulo",
+      "groupId": "brazil",
+      "price": 220,
+      "icon": "🏙️"
+    },
+    {
+      "index": 24,
+      "type": "city",
+      "name": "Rio de Janeiro",
+      "groupId": "brazil",
+      "price": 240,
+      "icon": "🏖️"
+    },
+    { "index": 25, "type": "airport", "name": "Pampas Sky Hub", "price": 200, "icon": "✈️" },
+    {
+      "index": 26,
+      "type": "city",
+      "name": "Mendoza",
+      "groupId": "argentina",
+      "price": 260,
+      "icon": "🍇"
+    },
+    {
+      "index": 27,
+      "type": "city",
+      "name": "Bariloche",
+      "groupId": "argentina",
+      "price": 260,
+      "icon": "🍫"
+    },
+    { "index": 28, "type": "utility", "name": "Satellite Wi-Fi", "price": 150, "icon": "📡" },
+    {
+      "index": 29,
+      "type": "city",
+      "name": "Buenos Aires",
+      "groupId": "argentina",
+      "price": 280,
+      "icon": "💃"
+    },
+    { "index": 30, "type": "go_to_timeout", "name": "Go To Time-Out", "icon": "🚨" },
+    {
+      "index": 31,
+      "type": "city",
+      "name": "Montreal",
+      "groupId": "canada",
+      "price": 300,
+      "icon": "🍁"
+    },
+    {
+      "index": 32,
+      "type": "city",
+      "name": "Vancouver",
+      "groupId": "canada",
+      "price": 300,
+      "icon": "🌲"
+    },
+    { "index": 33, "type": "lucky_bag", "name": "Lucky Bag", "icon": "🎒" },
+    {
+      "index": 34,
+      "type": "city",
+      "name": "Toronto",
+      "groupId": "canada",
+      "price": 320,
+      "icon": "🗼"
+    },
+    { "index": 35, "type": "airport", "name": "North Star Hub", "price": 200, "icon": "✈️" },
+    { "index": 36, "type": "surprise", "name": "Surprise", "icon": "🎁" },
+    {
+      "index": 37,
+      "type": "city",
+      "name": "San Francisco",
+      "groupId": "usa",
+      "price": 350,
+      "icon": "🌉"
+    },
+    { "index": 38, "type": "tax", "name": "Luxury Tax", "taxAmount": 100, "icon": "💎" },
+    {
+      "index": 39,
+      "type": "city",
+      "name": "New York",
+      "groupId": "usa",
+      "price": 400,
+      "icon": "🗽"
+    }
+  ],
+  "surpriseCards": [
+    {
+      "id": "am-sup-1",
+      "deck": "surprise",
+      "title": "Frequent Flyer Miles",
+      "description": "Free upgrade! Collect $150.",
+      "effect": { "type": "GAIN", "amount": 150 }
+    },
+    {
+      "id": "am-sup-2",
+      "deck": "surprise",
+      "title": "Street Mural Award",
+      "description": "Won a community prize! Collect $100.",
+      "effect": { "type": "GAIN", "amount": 100 }
+    },
+    {
+      "id": "am-sup-3",
+      "deck": "surprise",
+      "title": "Maple Syrup Jar Leak",
+      "description": "Dry-cleaning needed! Pay $50.",
+      "effect": { "type": "LOSE", "amount": 50 }
+    },
+    {
+      "id": "am-sup-4",
+      "deck": "surprise",
+      "title": "Trail Detour",
+      "description": "Head back 3 spaces.",
+      "effect": { "type": "MOVE_BACK", "steps": 3 }
+    },
+    {
+      "id": "am-sup-5",
+      "deck": "surprise",
+      "title": "Pan-Am Express",
+      "description": "Advance to Start and collect your bonus.",
+      "effect": { "type": "MOVE_TO", "tileIndex": 0, "collectStart": true }
+    },
+    {
+      "id": "am-sup-6",
+      "deck": "surprise",
+      "title": "Santiago Cable Car",
+      "description": "Ride up to Santiago!",
+      "effect": { "type": "MOVE_TO", "tileIndex": 19, "collectStart": true }
+    },
+    {
+      "id": "am-sup-7",
+      "deck": "surprise",
+      "title": "Broadway Matinee",
+      "description": "Fly straight to New York!",
+      "effect": { "type": "MOVE_TO", "tileIndex": 39, "collectStart": true }
+    },
+    {
+      "id": "am-sup-8",
+      "deck": "surprise",
+      "title": "Baggage Claim Mix-Up",
+      "description": "Go directly to Time-Out.",
+      "effect": { "type": "GO_TO_TIMEOUT" }
+    },
+    {
+      "id": "am-sup-9",
+      "deck": "surprise",
+      "title": "Priority Boarding Pass",
+      "description": "Keep this card to exit Time-Out free.",
+      "effect": { "type": "JAIL_FREE" }
+    },
+    {
+      "id": "am-sup-10",
+      "deck": "surprise",
+      "title": "Nearest Sky Hub",
+      "description": "Fly to nearest Hub! If owned, pay double rent.",
+      "effect": { "type": "NEAREST_AIRPORT", "rentMultiplier": 2 }
+    },
+    {
+      "id": "am-sup-11",
+      "deck": "surprise",
+      "title": "Express Charter",
+      "description": "Board nearest Hub! If owned, pay double rent.",
+      "effect": { "type": "NEAREST_AIRPORT", "rentMultiplier": 2 }
+    },
+    {
+      "id": "am-sup-12",
+      "deck": "surprise",
+      "title": "Grid & Roasters",
+      "description": "Head to nearest Utility. If owned, roll dice and pay 10x!",
+      "effect": { "type": "NEAREST_UTILITY", "diceMultiplier": 10 }
+    },
+    {
+      "id": "am-sup-13",
+      "deck": "surprise",
+      "title": "Mountain Cabin Upkeep",
+      "description": "Pay $25 per Homestay and $100 per Grand Palace.",
+      "effect": { "type": "REPAIRS", "perHomestay": 25, "perPalace": 100 }
+    },
+    {
+      "id": "am-sup-14",
+      "deck": "surprise",
+      "title": "Empanada Round",
+      "description": "Treated the whole crew! Pay each player $50.",
+      "effect": { "type": "PAY_ALL", "amount": 50 }
+    },
+    {
+      "id": "am-sup-15",
+      "deck": "surprise",
+      "title": "National Park Pass Rebate",
+      "description": "Collect $50.",
+      "effect": { "type": "GAIN", "amount": 50 }
+    },
+    {
+      "id": "am-sup-16",
+      "deck": "surprise",
+      "title": "Mexico City Fiesta",
+      "description": "Head straight to Mexico City!",
+      "effect": { "type": "MOVE_TO", "tileIndex": 14, "collectStart": true }
+    }
+  ],
+  "luckyBagCards": [
+    {
+      "id": "am-bag-1",
+      "deck": "lucky_bag",
+      "title": "Gold Rush Discovery",
+      "description": "Shiny souvenir! Collect $200.",
+      "effect": { "type": "GAIN", "amount": 200 }
+    },
+    {
+      "id": "am-bag-2",
+      "deck": "lucky_bag",
+      "title": "Road Trip Savings",
+      "description": "Split gas perfectly! Collect $100.",
+      "effect": { "type": "GAIN", "amount": 100 }
+    },
+    {
+      "id": "am-bag-3",
+      "deck": "lucky_bag",
+      "title": "Churro Stand Win",
+      "description": "Lucky ticket! Collect $25.",
+      "effect": { "type": "GAIN", "amount": 25 }
+    },
+    {
+      "id": "am-bag-4",
+      "deck": "lucky_bag",
+      "title": "Parking Meter Expired",
+      "description": "Oops! Pay $50.",
+      "effect": { "type": "LOSE", "amount": 50 }
+    },
+    {
+      "id": "am-bag-5",
+      "deck": "lucky_bag",
+      "title": "Stadium Nachos Splurge",
+      "description": "Extra cheese! Pay $100.",
+      "effect": { "type": "LOSE", "amount": 100 }
+    },
+    {
+      "id": "am-bag-6",
+      "deck": "lucky_bag",
+      "title": "Campfire Guitar Night",
+      "description": "Everyone chipped in! Collect $20 from each player.",
+      "effect": { "type": "COLLECT_FROM_ALL", "amount": 20 }
+    },
+    {
+      "id": "am-bag-7",
+      "deck": "lucky_bag",
+      "title": "Taco Tuesday Host",
+      "description": "Collect $50 from each player.",
+      "effect": { "type": "COLLECT_FROM_ALL", "amount": 50 }
+    },
+    {
+      "id": "am-bag-8",
+      "deck": "lucky_bag",
+      "title": "Border Fast Lane",
+      "description": "Keep this card to exit Time-Out free.",
+      "effect": { "type": "JAIL_FREE" }
+    },
+    {
+      "id": "am-bag-9",
+      "deck": "lucky_bag",
+      "title": "Snowstorm Delay",
+      "description": "Go directly to Time-Out.",
+      "effect": { "type": "GO_TO_TIMEOUT" }
+    },
+    {
+      "id": "am-bag-10",
+      "deck": "lucky_bag",
+      "title": "Patio Refresh",
+      "description": "Pay $40 per Homestay and $115 per Grand Palace.",
+      "effect": { "type": "REPAIRS", "perHomestay": 40, "perPalace": 115 }
+    },
+    {
+      "id": "am-bag-11",
+      "deck": "lucky_bag",
+      "title": "Back to Start",
+      "description": "Advance to Start and collect your bonus.",
+      "effect": { "type": "MOVE_TO", "tileIndex": 0, "collectStart": true }
+    },
+    {
+      "id": "am-bag-12",
+      "deck": "lucky_bag",
+      "title": "Cusco Llama Trek",
+      "description": "Head to Cusco!",
+      "effect": { "type": "MOVE_TO", "tileIndex": 1, "collectStart": true }
+    },
+    {
+      "id": "am-bag-13",
+      "deck": "lucky_bag",
+      "title": "Forgot Sunglasses",
+      "description": "Walk back 2 spaces.",
+      "effect": { "type": "MOVE_BACK", "steps": 2 }
+    },
+    {
+      "id": "am-bag-14",
+      "deck": "lucky_bag",
+      "title": "Travel Podcast Guest",
+      "description": "Appearance fee! Collect $75.",
+      "effect": { "type": "GAIN", "amount": 75 }
+    },
+    {
+      "id": "am-bag-15",
+      "deck": "lucky_bag",
+      "title": "Toll Bridge Surprise",
+      "description": "Pay $75.",
+      "effect": { "type": "LOSE", "amount": 75 }
+    },
+    {
+      "id": "am-bag-16",
+      "deck": "lucky_bag",
+      "title": "Duty-Free Refund",
+      "description": "Collect $45.",
+      "effect": { "type": "GAIN", "amount": 45 }
+    }
+  ]
+}
