@@ -260,6 +260,7 @@ export function GameRoomView({
             playerId={playerId}
             isSpectator={isSpectator}
             boardTilt={boardTilt}
+            darkMode={darkMode}
             diceRolling={diceRolling}
             latestToast={latestToast}
             auctionDeadlineMs={room.auctionDeadlineMs}
@@ -377,7 +378,7 @@ export function GameRoomView({
                               decision: 'CANCEL',
                             });
                           }}
-                          className="min-h-[44px] flex-1 rounded-xl bg-slate-300 font-bold text-slate-900"
+                          className="min-h-[44px] flex-1 rounded-xl bg-slate-200 font-bold text-slate-900 hover:bg-slate-300 dark:bg-slate-700 dark:text-slate-100 dark:hover:bg-slate-600"
                         >
                           Cancel Offer
                         </button>
@@ -504,7 +505,7 @@ export function GameRoomView({
                       key={msg.id}
                       className={`flex items-start justify-between gap-2 rounded-xl px-3 py-2 ${
                         msg.system
-                          ? 'bg-amber-50 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200'
+                          ? 'bg-amber-50 text-amber-900 dark:border dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-100'
                           : 'bg-slate-50 text-slate-800 dark:bg-slate-800 dark:text-slate-100'
                       }`}
                     >

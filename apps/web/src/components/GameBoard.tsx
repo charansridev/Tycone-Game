@@ -21,6 +21,7 @@ interface GameBoardProps {
   playerId: string;
   isSpectator: boolean;
   boardTilt: boolean;
+  darkMode: boolean;
   diceRolling: boolean;
   latestToast: string | null;
   auctionDeadlineMs: number | null;
@@ -76,6 +77,7 @@ export function GameBoard({
   playerId,
   isSpectator,
   boardTilt,
+  darkMode,
   diceRolling,
   latestToast,
   auctionDeadlineMs,
@@ -142,7 +144,7 @@ export function GameBoard({
         className={`grid aspect-square w-full grid-cols-11 grid-rows-11 gap-0.5 rounded-3xl border-4 border-amber-300 p-1.5 shadow-2xl transition-transform duration-300 dark:border-slate-700 ${
           boardTilt ? 'board-tilt' : ''
         }`}
-        style={{ backgroundColor: state.edition.theme.boardBg }}
+        style={{ backgroundColor: darkMode ? '#1e293b' : state.edition.theme.boardBg }}
       >
         {state.edition.tiles.map((tile) => {
           const { row, col } = getTileGridPosition(tile.index);
@@ -223,14 +225,14 @@ export function GameBoard({
 
               {/* Player Tokens on this Tile */}
               {tokensHere.length > 0 && (
-                <div className="pointer-events-none absolute inset-0 flex flex-wrap items-center justify-center gap-0.5 bg-slate-950/10 p-0.5">
+                <div className="pointer-events-none absolute inset-x-0 top-3.5 flex flex-wrap items-center justify-center gap-0.5 px-0.5">
                   {tokensHere.map((tp) => {
                     const reaction = reactions.find((r) => r.playerId === tp.id);
                     const delta = floatingDeltas.find((d) => d.playerId === tp.id);
                     return (
                       <div key={tp.id} className="relative">
                         <span
-                          className="animate-token-hop flex h-5 w-5 items-center justify-center rounded-full border-2 bg-white text-xs shadow-md sm:h-6 sm:w-6 sm:text-sm"
+                          className="animate-token-hop flex h-4 w-4 items-center justify-center rounded-full border-2 bg-white text-[10px] shadow-md dark:bg-slate-800 sm:h-5 sm:w-5 sm:text-xs"
                           style={{ borderColor: tp.color }}
                           title={tp.name}
                         >
@@ -268,9 +270,9 @@ export function GameBoard({
           style={{
             gridRow: '2 / 11',
             gridColumn: '2 / 11',
-            backgroundColor: state.edition.theme.centerBg,
+            backgroundColor: darkMode ? '#0f172a' : state.edition.theme.centerBg,
           }}
-          className="relative flex flex-col items-center justify-between overflow-y-auto rounded-2xl border-2 border-amber-200/80 p-3 text-center shadow-inner dark:border-slate-700 dark:bg-slate-900/95 sm:p-5"
+          className="relative flex flex-col items-center justify-between overflow-y-auto rounded-2xl border-2 border-amber-200/80 p-3 text-center shadow-inner dark:border-slate-700/90 sm:p-5"
         >
           {/* Top info */}
           <div className="w-full space-y-1">
@@ -314,7 +316,7 @@ export function GameBoard({
               <p
                 role="status"
                 aria-live="polite"
-                className="max-w-xs rounded-xl bg-amber-100/95 px-3 py-1.5 text-xs font-bold text-amber-950 shadow-sm dark:bg-amber-900/60 dark:text-amber-100"
+                className="max-w-xs rounded-xl bg-amber-100/95 px-3 py-1.5 text-xs font-bold text-amber-950 shadow-sm dark:border dark:border-amber-500/35 dark:bg-amber-500/15 dark:text-amber-100"
               >
                 {latestToast}
               </p>
