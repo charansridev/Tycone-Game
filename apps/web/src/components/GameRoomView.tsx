@@ -11,7 +11,12 @@ import {
   type RoomPublicState,
 } from '@tycoon-yatra/shared';
 import { useState, type SyntheticEvent } from 'react';
-import { GameBoard, type FloatingDelta } from './GameBoard';
+import {
+  GameBoard,
+  type FloatingDelta,
+  type TileFlashState,
+  type TokenMotionState,
+} from './GameBoard';
 import {
   BriefcaseIcon,
   ChatIcon,
@@ -36,7 +41,10 @@ interface GameRoomViewProps {
   eventsLog: Array<{ id: string; text: string }>;
   latestToast: string | null;
   diceRolling: boolean;
+  rollKey: number;
   displayedPositions: Record<string, number>;
+  tokenMotions: Record<string, TokenMotionState>;
+  tileFlashes: Record<number, TileFlashState>;
   floatingDeltas: FloatingDelta[];
   reactions: EmojiReaction[];
   boardTilt: boolean;
@@ -116,7 +124,10 @@ export function GameRoomView({
   eventsLog,
   latestToast,
   diceRolling,
+  rollKey,
   displayedPositions,
+  tokenMotions,
+  tileFlashes,
   floatingDeltas,
   reactions,
   boardTilt,
@@ -293,7 +304,10 @@ export function GameRoomView({
             boardTilt={boardTilt}
             darkMode={darkMode}
             diceRolling={diceRolling}
+            rollKey={rollKey}
             displayedPositions={displayedPositions}
+            tokenMotions={tokenMotions}
+            tileFlashes={tileFlashes}
             latestToast={latestToast}
             auctionDeadlineMs={room.auctionDeadlineMs}
             turnDeadlineMs={room.turnDeadlineMs}

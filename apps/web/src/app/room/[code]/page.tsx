@@ -16,11 +16,22 @@ import { useParams, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Socket } from 'socket.io-client';
 import { EndScreen } from '../../../components/EndScreen';
-import type { FloatingDelta } from '../../../components/GameBoard';
+import type {
+  FloatingDelta,
+  TileFlashState,
+  TokenMotionState,
+} from '../../../components/GameBoard';
 import { GameRoomView, formatGameEvent } from '../../../components/GameRoomView';
 import { LobbyView } from '../../../components/LobbyView';
 import { ProfileSelector } from '../../../components/ProfileSelector';
 import { ServerWakeBanner } from '../../../components/ServerWakeBanner';
+import {
+  DICE_ROLL_MS,
+  MAX_ANIMATION_LAG_MS,
+  TOKEN_STEP_MS,
+  TOKEN_TELEPORT_MS,
+  prefersReducedMotion,
+} from '../../../lib/motion';
 import {
   LAN_CONNECTION_CAUSES,
   createGameSocket,
@@ -54,13 +65,18 @@ export default function RoomPage() {
   const [eventsLog, setEventsLog] = useState<Array<{ id: string; text: string }>>([]);
   const [latestToast, setLatestToast] = useState<string | null>(null);
   const [diceRolling, setDiceRolling] = useState(false);
+  const [rollKey, setRollKey] = useState(0);
   const [displayedPositions, setDisplayedPositions] = useState<Record<string, number>>({});
+  const [tokenMotions, setTokenMotions] = useState<Record<string, TokenMotionState>>({});
+  const [tileFlashes, setTileFlashes] = useState<Record<number, TileFlashState>>({});
   const [floatingDeltas, setFloatingDeltas] = useState<FloatingDelta[]>([]);
   const [reactions, setReactions] = useState<EmojiReaction[]>([]);
 
   const socketRef = useRef<Socket | null>(null);
   const eventSeqRef = useRef(0);
-  const hopTimersRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
+  const animTimersRef = useRef<Map<string, Array<ReturnType<typeof setTimeout>>>>(new Map());
+  const motionSeqRef = useRef(0);
+  const flashSeqRef = useRef(0);
 
   useEffect(() => {
     const loaded = loadPreferences();
@@ -84,25 +100,59 @@ export default function RoomPage() {
     }, 1700);
   }, []);
 
-  const animateTokenHop = useCallback((pid: string, from: number, to: number, steps: number) => {
-    if (steps <= 0 || steps > 12) {
-      setDisplayedPositions((prev) => ({ ...prev, [pid]: to }));
+  const clearTimersForKey = useCallback((key: string) => {
+    const existing = animTimersRef.current.get(key);
+    if (existing) {
+      for (const timer of existing) clearTimeout(timer);
+      animTimersRef.current.delete(key);
+    }
+  }, []);
+
+  const scheduleAnimTimer = useCallback((key: string, delayMs: number, fn: () => void) => {
+    if (delayMs <= 0) {
+      fn();
       return;
     }
-    for (let s = 1; s <= steps; s++) {
-      const targetTile = (from + s) % BOARD_TILE_COUNT;
-      const t = setTimeout(() => {
-        setDisplayedPositions((prev) => ({ ...prev, [pid]: targetTile }));
-        soundEngine.playHop();
-      }, s * 105);
-      hopTimersRef.current.push(t);
+    const timer = setTimeout(() => {
+      const list = animTimersRef.current.get(key);
+      if (list) {
+        const remaining = list.filter((t) => t !== timer);
+        if (remaining.length > 0) {
+          animTimersRef.current.set(key, remaining);
+        } else {
+          animTimersRef.current.delete(key);
+        }
+      }
+      fn();
+    }, delayMs);
+
+    const existing = animTimersRef.current.get(key);
+    if (existing) {
+      existing.push(timer);
+    } else {
+      animTimersRef.current.set(key, [timer]);
     }
   }, []);
 
   const handleIncomingEvents = useCallback(
     (events: GameEvent[], nextState: GameState) => {
       const formatted: Array<{ id: string; text: string }> = [];
-      let hadMoveEvent = false;
+      const reduced = prefersReducedMotion();
+      const hadDiceRoll = events.some((ev) => ev.type === 'DICE_ROLLED');
+      const initialMoveDelay = hadDiceRoll && !reduced ? Math.round(DICE_ROLL_MS * 0.7) : 0;
+
+      const movedPlayerIds = new Set<string>();
+      const playerCursorMs: Record<string, number> = {};
+
+      if (hadDiceRoll) {
+        clearTimersForKey('__dice__');
+        setRollKey((k) => k + 1);
+        setDiceRolling(true);
+        soundEngine.playDiceRoll();
+        scheduleAnimTimer('__dice__', reduced ? 0 : DICE_ROLL_MS, () => {
+          setDiceRolling(false);
+        });
+      }
 
       for (const ev of events) {
         eventSeqRef.current += 1;
@@ -111,44 +161,133 @@ export default function RoomPage() {
           formatted.push({ id: `ev-${eventSeqRef.current}`, text });
         }
 
-        if (ev.type === 'DICE_ROLLED') {
-          setDiceRolling(true);
-          soundEngine.playDiceRoll();
-          setTimeout(() => {
-            setDiceRolling(false);
-          }, 560);
-        } else if (ev.type === 'PLAYER_MOVED') {
-          hadMoveEvent = true;
-          animateTokenHop(ev.playerId, ev.from, ev.to, ev.steps);
+        if (ev.type === 'PLAYER_MOVED') {
+          const pid = ev.playerId;
+          const playerColor = nextState.players[pid]?.color ?? '#f59e0b';
+          if (!movedPlayerIds.has(pid)) {
+            clearTimersForKey(pid);
+            movedPlayerIds.add(pid);
+            playerCursorMs[pid] = initialMoveDelay;
+          }
+
+          if (reduced) {
+            setDisplayedPositions((prev) => ({ ...prev, [pid]: ev.to }));
+            setTokenMotions((prev) => ({
+              ...prev,
+              [pid]: { mode: 'idle', seq: ++motionSeqRef.current },
+            }));
+          } else if (ev.steps > 0 && ev.steps <= 12) {
+            const startDelay = playerCursorMs[pid] ?? initialMoveDelay;
+            for (let s = 1; s <= ev.steps; s++) {
+              const targetTile = (ev.from + s) % BOARD_TILE_COUNT;
+              const stepDelay = startDelay + (s - 1) * TOKEN_STEP_MS;
+              scheduleAnimTimer(pid, stepDelay, () => {
+                setDisplayedPositions((prev) => ({ ...prev, [pid]: targetTile }));
+                setTokenMotions((prev) => ({
+                  ...prev,
+                  [pid]: { mode: 'step', seq: ++motionSeqRef.current },
+                }));
+                setTileFlashes((prev) => ({
+                  ...prev,
+                  [targetTile]: { color: playerColor, seq: ++flashSeqRef.current },
+                }));
+                soundEngine.playHop();
+              });
+            }
+            playerCursorMs[pid] = Math.min(
+              MAX_ANIMATION_LAG_MS,
+              startDelay + ev.steps * TOKEN_STEP_MS,
+            );
+          } else {
+            const flyDelay = playerCursorMs[pid] ?? initialMoveDelay;
+            scheduleAnimTimer(pid, flyDelay, () => {
+              setDisplayedPositions((prev) => ({ ...prev, [pid]: ev.to }));
+              setTokenMotions((prev) => ({
+                ...prev,
+                [pid]: { mode: 'fly', seq: ++motionSeqRef.current },
+              }));
+              setTileFlashes((prev) => ({
+                ...prev,
+                [ev.to]: { color: playerColor, seq: ++flashSeqRef.current },
+              }));
+              soundEngine.playHop();
+            });
+            playerCursorMs[pid] = Math.min(MAX_ANIMATION_LAG_MS, flyDelay + TOKEN_TELEPORT_MS);
+          }
+        } else if (ev.type === 'SENT_TO_TIMEOUT') {
+          const pid = ev.playerId;
+          if (!movedPlayerIds.has(pid)) {
+            clearTimersForKey(pid);
+            movedPlayerIds.add(pid);
+            const timeoutDelay = reduced ? 0 : initialMoveDelay;
+            const playerColor = nextState.players[pid]?.color ?? '#f59e0b';
+            const targetPos = nextState.players[pid]?.position ?? 10;
+            scheduleAnimTimer(pid, timeoutDelay, () => {
+              setDisplayedPositions((prev) => ({ ...prev, [pid]: targetPos }));
+              setTokenMotions((prev) => ({
+                ...prev,
+                [pid]: { mode: reduced ? 'idle' : 'fly', seq: ++motionSeqRef.current },
+              }));
+              setTileFlashes((prev) => ({
+                ...prev,
+                [targetPos]: { color: playerColor, seq: ++flashSeqRef.current },
+              }));
+              soundEngine.playTimeout();
+            });
+            playerCursorMs[pid] = Math.min(
+              MAX_ANIMATION_LAG_MS,
+              timeoutDelay + (reduced ? 0 : TOKEN_TELEPORT_MS),
+            );
+          } else {
+            const arrivalDelay = reduced ? 0 : (playerCursorMs[pid] ?? initialMoveDelay);
+            scheduleAnimTimer('__fx__', arrivalDelay, () => {
+              soundEngine.playTimeout();
+            });
+          }
         } else if (ev.type === 'PASSED_START') {
-          soundEngine.playCashGain();
-          pushFloatingDelta(ev.playerId, ev.amount);
+          const delay = reduced ? 0 : (playerCursorMs[ev.playerId] ?? 0);
+          scheduleAnimTimer('__fx__', delay, () => {
+            soundEngine.playCashGain();
+            pushFloatingDelta(ev.playerId, ev.amount);
+          });
         } else if (ev.type === 'PROPERTY_BOUGHT') {
-          soundEngine.playBuy();
-          pushFloatingDelta(ev.playerId, -ev.price);
+          const delay = reduced ? 0 : (playerCursorMs[ev.playerId] ?? 0);
+          scheduleAnimTimer('__fx__', delay, () => {
+            soundEngine.playBuy();
+            pushFloatingDelta(ev.playerId, -ev.price);
+          });
         } else if (ev.type === 'RENT_PAID') {
-          soundEngine.playCashLoss();
-          pushFloatingDelta(ev.fromPlayerId, -ev.amount);
-          pushFloatingDelta(ev.toPlayerId, ev.amount);
+          const delay = reduced ? 0 : (playerCursorMs[ev.fromPlayerId] ?? 0);
+          scheduleAnimTimer('__fx__', delay, () => {
+            soundEngine.playCashLoss();
+            pushFloatingDelta(ev.fromPlayerId, -ev.amount);
+            pushFloatingDelta(ev.toPlayerId, ev.amount);
+          });
         } else if (ev.type === 'TAX_PAID') {
-          soundEngine.playCashLoss();
-          pushFloatingDelta(ev.playerId, -ev.amount);
+          const delay = reduced ? 0 : (playerCursorMs[ev.playerId] ?? 0);
+          scheduleAnimTimer('__fx__', delay, () => {
+            soundEngine.playCashLoss();
+            pushFloatingDelta(ev.playerId, -ev.amount);
+          });
         } else if (ev.type === 'AUCTION_BID') {
           soundEngine.playBid();
-        } else if (ev.type === 'SENT_TO_TIMEOUT') {
-          soundEngine.playTimeout();
         } else if (ev.type === 'GAME_ENDED') {
-          soundEngine.playWin();
+          const maxCursor = Object.values(playerCursorMs).reduce((m, v) => Math.max(m, v), 0);
+          scheduleAnimTimer('__fx__', reduced ? 0 : maxCursor, () => {
+            soundEngine.playWin();
+          });
         }
       }
 
-      if (!hadMoveEvent) {
-        const synced: Record<string, number> = {};
+      setDisplayedPositions((prev) => {
+        const synced = { ...prev };
         for (const p of Object.values(nextState.players)) {
-          synced[p.id] = p.position;
+          if (!movedPlayerIds.has(p.id) && !animTimersRef.current.has(p.id)) {
+            synced[p.id] = p.position;
+          }
         }
-        setDisplayedPositions(synced);
-      }
+        return synced;
+      });
 
       if (formatted.length > 0) {
         setEventsLog((prev) => [...prev, ...formatted].slice(-120));
@@ -156,7 +295,7 @@ export default function RoomPage() {
         if (last) setLatestToast(last.text);
       }
     },
-    [animateTokenHop, pushFloatingDelta],
+    [clearTimersForKey, pushFloatingDelta, scheduleAnimTimer],
   );
 
   const connectAndJoin = useCallback(
@@ -253,8 +392,10 @@ export default function RoomPage() {
       setNeedsProfileConfirm(true);
     }
     return () => {
-      for (const t of hopTimersRef.current) clearTimeout(t);
-      hopTimersRef.current = [];
+      for (const timers of animTimersRef.current.values()) {
+        for (const t of timers) clearTimeout(t);
+      }
+      animTimersRef.current.clear();
       socketRef.current?.disconnect();
       socketRef.current = null;
     };
@@ -436,7 +577,10 @@ export default function RoomPage() {
           eventsLog={eventsLog}
           latestToast={latestToast}
           diceRolling={diceRolling}
+          rollKey={rollKey}
           displayedPositions={displayedPositions}
+          tokenMotions={tokenMotions}
+          tileFlashes={tileFlashes}
           floatingDeltas={floatingDeltas}
           reactions={reactions}
           boardTilt={prefs.boardTilt}
