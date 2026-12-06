@@ -33,8 +33,8 @@ export function HowToPlayModal({ open, onClose }: HowToPlayModalProps) {
         <ul className="space-y-3 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
           <li>
             <strong>1. Roll &amp; Tour:</strong> Roll two dice and move clockwise around 40 world
-            tiles. Passing or landing on <strong>Start</strong> pays your Boarding Pass bonus ($200
-            default).
+            tiles. Passing <strong>Start</strong> pays your Boarding Pass bonus ($200 default), and
+            landing directly on <strong>Start</strong> awards an extra $100!
           </li>
           <li>
             <strong>2. Buy or Auction:</strong> Land on an unowned city, airport, or utility to buy
@@ -47,7 +47,8 @@ export function HowToPlayModal({ open, onClose }: HowToPlayModalProps) {
           </li>
           <li>
             <strong>4. Doubles &amp; Time-Out:</strong> Rolling doubles gives another turn, but 3
-            doubles in a row sends you straight to <strong>Time-Out</strong>!
+            doubles in a row sends you straight to <strong>Time-Out</strong>! While in Time-Out, you
+            can pay $50 to exit immediately, use a Free Pass, or try rolling doubles.
           </li>
           <li>
             <strong>5. Trade &amp; Survive:</strong> Propose trades anytime, mortgage properties if

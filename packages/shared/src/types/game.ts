@@ -143,6 +143,7 @@ export type GameEvent =
   | { type: 'TURN_STARTED'; playerId: string; roundNumber: number }
   | { type: 'DICE_ROLLED'; playerId: string; dice: [number, number]; isDoubles: boolean }
   | { type: 'PASSED_START'; playerId: string; amount: number }
+  | { type: 'LANDED_ON_START'; playerId: string; amount: number }
   | { type: 'PLAYER_MOVED'; playerId: string; from: number; to: number; steps: number }
   | { type: 'PROPERTY_BOUGHT'; playerId: string; tileIndex: number; price: number }
   | { type: 'PROPERTY_DECLINED'; playerId: string; tileIndex: number }

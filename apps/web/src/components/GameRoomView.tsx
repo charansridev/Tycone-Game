@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  TIMEOUT_FINE,
   getCurrentPlayerId,
   type BoardTile,
   type ChatMessage,
@@ -75,6 +76,8 @@ export function formatGameEvent(ev: GameEvent, state: GameState): string | null 
       return `${pName(ev.playerId)} rolled ${ev.dice[0]} + ${ev.dice[1]}${ev.isDoubles ? ' (DOUBLES!)' : ''}.`;
     case 'PASSED_START':
       return `${pName(ev.playerId)} collected ${sym}${ev.amount} Start bonus.`;
+    case 'LANDED_ON_START':
+      return `${pName(ev.playerId)} landed on Start for an extra ${sym}${ev.amount} bonus!`;
     case 'PROPERTY_BOUGHT':
       return `${pName(ev.playerId)} bought ${tName(ev.tileIndex)} for ${sym}${ev.price}.`;
     case 'PROPERTY_DECLINED':
@@ -87,8 +90,15 @@ export function formatGameEvent(ev: GameEvent, state: GameState): string | null 
       return `${pName(ev.playerId)} scooped ${sym}${ev.amount} from the Holiday pot!`;
     case 'SENT_TO_TIMEOUT':
       return `${pName(ev.playerId)} was sent to Time-Out!`;
-    case 'EXITED_TIMEOUT':
-      return `${pName(ev.playerId)} exited Time-Out (${ev.reason.replace(/_/g, ' ').toLowerCase()}).`;
+    case 'EXITED_TIMEOUT': {
+      const reasonMessages = {
+        PAID_FINE: `${pName(ev.playerId)} paid ${sym}${TIMEOUT_FINE} and exited Time-Out!`,
+        USED_CARD: `${pName(ev.playerId)} used a Free Pass to exit Time-Out!`,
+        DOUBLES: `${pName(ev.playerId)} rolled doubles and exited Time-Out!`,
+        THIRD_ATTEMPT_FINE: `${pName(ev.playerId)} paid ${sym}${TIMEOUT_FINE} on attempt 3 and exited Time-Out!`,
+      };
+      return reasonMessages[ev.reason];
+    }
     case 'CARD_DRAWN':
       return `${pName(ev.playerId)} drew "${ev.title}": ${ev.description}`;
     case 'AUCTION_STARTED':

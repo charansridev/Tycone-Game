@@ -112,13 +112,16 @@ describe('movement, Start salary, and turn enforcement', () => {
     expect(state.players.p1?.position).toBe(1);
     expect(state.players.p1?.cash).toBe(1700);
     expect(r1.events.some((e) => e.type === 'PASSED_START' && e.amount === 200)).toBe(true);
+    expect(r1.events.some((e) => e.type === 'LANDED_ON_START')).toBe(false);
 
-    // Landing directly on Start from 35 + 5 = 40 -> 0
+    // Landing directly on Start from 35 + 5 = 40 -> 0 awards startSalary + extra 100
     state = makeGame({ startSalary: 250 });
     getPlayer(state, 'p1').position = 35;
     const r2 = reduce(state, { type: 'ROLL_DICE', playerId: 'p1' }, { forcedDice: [2, 3] });
     expect(r2.state.players.p1?.position).toBe(0);
-    expect(r2.state.players.p1?.cash).toBe(1750);
+    expect(r2.state.players.p1?.cash).toBe(1500 + 250 + 100);
+    expect(r2.events.some((e) => e.type === 'PASSED_START' && e.amount === 250)).toBe(true);
+    expect(r2.events.some((e) => e.type === 'LANDED_ON_START' && e.amount === 100)).toBe(true);
     expect(r2.state.phase).toBe('AWAIT_END_TURN');
   });
 
@@ -169,8 +172,8 @@ describe('doubles and Time-Out rules', () => {
     expect(state.canRollAgain).toBe(false);
   });
 
-  it('allows paying $50 fine or using get-out card before rolling', () => {
-    let state = makeGame();
+  it('allows paying $50 fine or using get-out card before rolling or at end of turn', () => {
+    let state = makeGame({ auctionUnbought: false });
     getPlayer(state, 'p1').inTimeout = true;
     getPlayer(state, 'p1').position = TIMEOUT_TILE_INDEX;
 
@@ -178,6 +181,22 @@ describe('doubles and Time-Out rules', () => {
     expect(state.players.p1?.inTimeout).toBe(false);
     expect(state.players.p1?.cash).toBe(1450);
     expect(state.phase).toBe('AWAIT_ROLL');
+
+    // Player who paid fine can immediately roll normally and move out of tile 10
+    state = reduce(state, { type: 'ROLL_DICE', playerId: 'p1' }, { forcedDice: [1, 2] }).state;
+    expect(state.players.p1?.position).toBe(13);
+
+    // Player who just landed on Go To Time-Out (AWAIT_END_TURN) can pay $50 immediately
+    state = makeGame({ auctionUnbought: false });
+    getPlayer(state, 'p1').position = 24;
+    state = reduce(state, { type: 'ROLL_DICE', playerId: 'p1' }, { forcedDice: [3, 3] }).state;
+    expect(state.players.p1?.inTimeout).toBe(true);
+    expect(state.phase).toBe('AWAIT_END_TURN');
+
+    state = reduce(state, { type: 'PAY_TIMEOUT_FINE', playerId: 'p1' }).state;
+    expect(state.players.p1?.inTimeout).toBe(false);
+    expect(state.players.p1?.cash).toBe(1450);
+    expect(state.phase).toBe('AWAIT_END_TURN');
 
     // Card exit
     state = makeGame();

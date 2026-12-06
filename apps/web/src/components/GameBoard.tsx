@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  START_LANDING_BONUS,
   TIMEOUT_FINE,
   getCurrentPlayerId,
   type BoardTile,
@@ -58,7 +59,7 @@ interface GameBoardProps {
 function getCornerBadge(tile: BoardTile, sym: string, startSalary: number): string {
   switch (tile.type) {
     case 'start':
-      return `+${sym}${startSalary}`;
+      return `+${sym}${startSalary}/+${START_LANDING_BONUS}`;
     case 'timeout':
       return 'Visiting';
     case 'holiday':
@@ -614,27 +615,73 @@ export function GameBoard({
 
               {isMyTurn && state.phase === 'AWAIT_ROLL' && (
                 <div className="space-y-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onAction({ type: 'ROLL_DICE', playerId });
-                    }}
-                    className="min-h-[48px] w-full cursor-pointer rounded-2xl bg-amber-500 px-5 py-3 text-base font-black text-slate-950 shadow-lg transition hover:bg-amber-400 active:scale-[0.98]"
-                  >
-                    {me?.inTimeout ? 'Roll for Doubles' : 'Roll Dice'}
-                  </button>
+                  {me?.inTimeout ? (
+                    <div className="space-y-2 rounded-2xl border-2 border-amber-400 bg-amber-50/95 p-3 shadow-md dark:border-amber-500/70 dark:bg-slate-900/95">
+                      <p className="text-xs font-extrabold uppercase tracking-wide text-amber-900 dark:text-amber-300">
+                        In Time-Out · Attempt {me.timeoutAttempts + 1} of 3
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onAction({ type: 'ROLL_DICE', playerId });
+                        }}
+                        className="min-h-[48px] w-full cursor-pointer rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-black text-slate-950 shadow transition hover:bg-amber-400 active:scale-[0.98] sm:text-base"
+                      >
+                        Roll for Doubles
+                      </button>
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          disabled={me.cash < TIMEOUT_FINE}
+                          onClick={() => {
+                            onAction({ type: 'PAY_TIMEOUT_FINE', playerId });
+                          }}
+                          className="min-h-[44px] flex-1 cursor-pointer rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-black text-white shadow hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          Pay {sym}
+                          {TIMEOUT_FINE} &amp; Exit Time-Out
+                        </button>
+                        {me.getOutCards > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onAction({ type: 'USE_TIMEOUT_CARD', playerId });
+                            }}
+                            className="min-h-[44px] flex-1 cursor-pointer rounded-xl bg-slate-800 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-700"
+                          >
+                            Use Free Pass ({me.getOutCards})
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onAction({ type: 'ROLL_DICE', playerId });
+                      }}
+                      className="min-h-[48px] w-full cursor-pointer rounded-2xl bg-amber-500 px-5 py-3 text-base font-black text-slate-950 shadow-lg transition hover:bg-amber-400 active:scale-[0.98]"
+                    >
+                      Roll Dice
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {isMyTurn && state.phase === 'AWAIT_END_TURN' && (
+                <div className="space-y-2">
                   {me?.inTimeout && (
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2 rounded-2xl border border-amber-400 bg-amber-50/95 p-2.5 dark:border-amber-500/70 dark:bg-slate-900/95">
                       <button
                         type="button"
                         disabled={me.cash < TIMEOUT_FINE}
                         onClick={() => {
                           onAction({ type: 'PAY_TIMEOUT_FINE', playerId });
                         }}
-                        className="min-h-[44px] flex-1 cursor-pointer rounded-xl bg-slate-800 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-700 disabled:opacity-40"
+                        className="min-h-[44px] flex-1 cursor-pointer rounded-xl bg-amber-500 px-3 py-1.5 text-xs font-black text-slate-950 shadow hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         Pay {sym}
-                        {TIMEOUT_FINE} Fine
+                        {TIMEOUT_FINE} &amp; Exit Time-Out
                       </button>
                       {me.getOutCards > 0 && (
                         <button
@@ -642,26 +689,23 @@ export function GameBoard({
                           onClick={() => {
                             onAction({ type: 'USE_TIMEOUT_CARD', playerId });
                           }}
-                          className="min-h-[44px] flex-1 cursor-pointer rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-500"
+                          className="min-h-[44px] flex-1 cursor-pointer rounded-xl bg-slate-800 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-700"
                         >
                           Use Free Pass ({me.getOutCards})
                         </button>
                       )}
                     </div>
                   )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onAction({ type: 'END_TURN', playerId });
+                    }}
+                    className="min-h-[48px] w-full cursor-pointer rounded-2xl bg-emerald-600 px-5 py-3 text-base font-black text-white shadow-lg transition hover:bg-emerald-500 active:scale-[0.98]"
+                  >
+                    End Turn
+                  </button>
                 </div>
-              )}
-
-              {isMyTurn && state.phase === 'AWAIT_END_TURN' && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    onAction({ type: 'END_TURN', playerId });
-                  }}
-                  className="min-h-[48px] w-full cursor-pointer rounded-2xl bg-emerald-600 px-5 py-3 text-base font-black text-white shadow-lg transition hover:bg-emerald-500 active:scale-[0.98]"
-                >
-                  End Turn
-                </button>
               )}
             </div>
           </div>

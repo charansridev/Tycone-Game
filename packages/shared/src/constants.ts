@@ -5,6 +5,7 @@ export const TIMEOUT_TILE_INDEX = 10;
 export const HOLIDAY_TILE_INDEX = 20;
 export const GO_TO_TIMEOUT_TILE_INDEX = 30;
 
+export const START_LANDING_BONUS = 100;
 export const TIMEOUT_FINE = 50;
 export const MAX_TIMEOUT_ATTEMPTS = 3;
 export const MAX_CONSECUTIVE_DOUBLES = 3;

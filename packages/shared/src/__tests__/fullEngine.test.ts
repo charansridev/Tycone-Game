@@ -278,7 +278,7 @@ describe('cards (all 11 effect types + reshuffle)', () => {
         effect: { type: 'MOVE_TO', tileIndex: 0, collectStart: true },
         verify: (s) => {
           expect(getPlayer(s, 'p1').position).toBe(0);
-          expect(getPlayer(s, 'p1').cash).toBe(1700);
+          expect(getPlayer(s, 'p1').cash).toBe(1800);
         },
       },
       {

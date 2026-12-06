@@ -169,8 +169,11 @@ function handleDeclineProperty(state: GameState, player: PlayerState, events: Ga
 }
 
 function handlePayTimeoutFine(state: GameState, player: PlayerState, events: GameEvent[]): void {
-  if (state.phase !== 'AWAIT_ROLL') {
-    throw new EngineError('INVALID_PHASE', 'You can only pay the Time-Out fine before rolling.');
+  if (state.phase !== 'AWAIT_ROLL' && state.phase !== 'AWAIT_END_TURN') {
+    throw new EngineError(
+      'INVALID_PHASE',
+      'You can only pay the Time-Out fine before rolling or at the end of your turn.',
+    );
   }
   if (!player.inTimeout) {
     throw new EngineError('NOT_IN_TIMEOUT', 'You are not in Time-Out.');
@@ -189,8 +192,11 @@ function handlePayTimeoutFine(state: GameState, player: PlayerState, events: Gam
 }
 
 function handleUseTimeoutCard(state: GameState, player: PlayerState, events: GameEvent[]): void {
-  if (state.phase !== 'AWAIT_ROLL') {
-    throw new EngineError('INVALID_PHASE', 'You can only use a get-out card before rolling.');
+  if (state.phase !== 'AWAIT_ROLL' && state.phase !== 'AWAIT_END_TURN') {
+    throw new EngineError(
+      'INVALID_PHASE',
+      'You can only use a get-out card before rolling or at the end of your turn.',
+    );
   }
   if (!player.inTimeout) {
     throw new EngineError('NOT_IN_TIMEOUT', 'You are not in Time-Out.');

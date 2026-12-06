@@ -2,6 +2,7 @@
 
 import {
   BOARD_TILE_COUNT,
+  TIMEOUT_FINE,
   type BotDifficulty,
   type ChatMessage,
   type EmojiReaction,
@@ -143,6 +144,7 @@ export default function RoomPage() {
 
       const movedPlayerIds = new Set<string>();
       const playerCursorMs: Record<string, number> = {};
+      const startBonusByPlayer: Record<string, number> = {};
 
       if (hadDiceRoll) {
         clearTimersForKey('__dice__');
@@ -244,11 +246,19 @@ export default function RoomPage() {
               soundEngine.playTimeout();
             });
           }
-        } else if (ev.type === 'PASSED_START') {
-          const delay = reduced ? 0 : (playerCursorMs[ev.playerId] ?? 0);
+        } else if (ev.type === 'PASSED_START' || ev.type === 'LANDED_ON_START') {
+          startBonusByPlayer[ev.playerId] = (startBonusByPlayer[ev.playerId] ?? 0) + ev.amount;
+        } else if (ev.type === 'EXITED_TIMEOUT') {
+          const isFine = ev.reason === 'PAID_FINE' || ev.reason === 'THIRD_ATTEMPT_FINE';
+          const delay =
+            reduced || ev.reason === 'PAID_FINE' ? 0 : (playerCursorMs[ev.playerId] ?? 0);
           scheduleAnimTimer('__fx__', delay, () => {
-            soundEngine.playCashGain();
-            pushFloatingDelta(ev.playerId, ev.amount);
+            if (isFine) {
+              soundEngine.playCashLoss();
+              pushFloatingDelta(ev.playerId, -TIMEOUT_FINE);
+            } else {
+              soundEngine.playCashGain();
+            }
           });
         } else if (ev.type === 'PROPERTY_BOUGHT') {
           const delay = reduced ? 0 : (playerCursorMs[ev.playerId] ?? 0);
@@ -277,6 +287,14 @@ export default function RoomPage() {
             soundEngine.playWin();
           });
         }
+      }
+
+      for (const [pid, bonusAmount] of Object.entries(startBonusByPlayer)) {
+        const delay = reduced ? 0 : (playerCursorMs[pid] ?? 0);
+        scheduleAnimTimer('__fx__', delay, () => {
+          soundEngine.playCashGain();
+          pushFloatingDelta(pid, bonusAmount);
+        });
       }
 
       setDisplayedPositions((prev) => {

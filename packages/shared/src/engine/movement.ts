@@ -1,4 +1,4 @@
-import { BOARD_TILE_COUNT, TIMEOUT_TILE_INDEX } from '../constants.js';
+import { BOARD_TILE_COUNT, START_LANDING_BONUS, TIMEOUT_TILE_INDEX } from '../constants.js';
 import { rollTwoDice, shuffleWithSeed } from '../rng.js';
 import type { CardDefinition } from '../schemas/edition.js';
 import {
@@ -324,7 +324,17 @@ export function resolveLanding(
   const tile = getTile(state, tileIndex);
 
   switch (tile.type) {
-    case 'start':
+    case 'start': {
+      player.cash += START_LANDING_BONUS;
+      events.push({
+        type: 'LANDED_ON_START',
+        playerId: player.id,
+        amount: START_LANDING_BONUS,
+      });
+      state.phase = postMovementPhase(state);
+      return;
+    }
+
     case 'timeout': {
       state.phase = postMovementPhase(state);
       return;
