@@ -1,11 +1,6 @@
 'use client';
 
-import {
-  APP_NAME,
-  BUILTIN_EDITIONS,
-  MIX_IT_UP_EDITION_ID,
-  type JoinRoomSuccess,
-} from '@tycoon-yatra/shared';
+import { APP_NAME, BUILTIN_EDITIONS, type JoinRoomSuccess } from '@tycoon-yatra/shared';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { HowToPlayModal } from '../components/HowToPlayModal';
@@ -247,7 +242,6 @@ export default function HomePage() {
                       {ed.name} ({ed.currencySymbol})
                     </option>
                   ))}
-                  <option value={MIX_IT_UP_EDITION_ID}>Mix-It-Up (Random World) ($)</option>
                 </select>
                 <button
                   type="button"

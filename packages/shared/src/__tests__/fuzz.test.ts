@@ -3,7 +3,6 @@ import {
   BUILTIN_EDITIONS,
   DEFAULT_HOMESTAY_SUPPLY,
   DEFAULT_PALACE_SUPPLY,
-  MIX_IT_UP_EDITION_ID,
   chooseBotAction,
   createInitialGameState,
   getCurrentPlayerId,
@@ -71,7 +70,7 @@ function assertInvariants(state: GameState): void {
 describe('property-based fuzz test (1,000 bot-vs-bot games)', () => {
   it('conserves assets/invariants across 1,000 seeded games across all editions and terminates cleanly', () => {
     const difficulties: BotDifficulty[] = ['easy', 'medium', 'hard'];
-    const editionIds = [...BUILTIN_EDITIONS.map((e) => e.id), MIX_IT_UP_EDITION_ID];
+    const editionIds = BUILTIN_EDITIONS.map((e) => e.id);
 
     for (let gameIdx = 0; gameIdx < 1000; gameIdx++) {
       const seed = 10000 + gameIdx * 7919;

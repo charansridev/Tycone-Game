@@ -2,24 +2,15 @@ import { describe, expect, it } from 'vitest';
 import {
   BUILTIN_EDITIONS,
   DEFAULT_ROOM_SETTINGS,
-  MIX_IT_UP_EDITION_ID,
   calculateRent,
   createInitialGameState,
-  generateMixItUpEdition,
   getEditionById,
   hydrateAndValidateEdition,
 } from '../index.js';
 
 describe('editions catalog and validator', () => {
-  it('validates all 6 built-in static editions with strictly increasing rent tables', () => {
-    expect(BUILTIN_EDITIONS.map((e) => e.id).sort()).toEqual([
-      'africa-oceania',
-      'americas',
-      'asia',
-      'europe',
-      'india',
-      'world-tour',
-    ]);
+  it('validates the 2 built-in editions (India and World Tour) with strictly increasing rent tables', () => {
+    expect(BUILTIN_EDITIONS.map((e) => e.id).sort()).toEqual(['india', 'world-tour']);
 
     for (const ed of BUILTIN_EDITIONS) {
       const check = hydrateAndValidateEdition(ed);
@@ -40,11 +31,11 @@ describe('editions catalog and validator', () => {
     }
   });
 
-  it('includes India in both India Edition and Asia Edition', () => {
+  it('includes India in both India Edition and World Tour', () => {
     const india = getEditionById('india');
-    const asia = getEditionById('asia');
+    const worldTour = getEditionById('world-tour');
     expect(india?.currencySymbol).toBe('₹');
-    expect(asia?.groups.some((g) => g.id === 'india')).toBe(true);
+    expect(worldTour?.groups.some((g) => g.id === 'india')).toBe(true);
 
     const state = createInitialGameState({
       gameId: 'india-check',
@@ -83,26 +74,5 @@ describe('editions catalog and validator', () => {
     });
 
     expect(fullSetRent).toBe(singleRent * 2);
-  });
-
-  it('generates valid prestige-ordered Mix-It-Up boards per seed', () => {
-    for (const seed of [1, 42, 2026, 99999]) {
-      const ed = generateMixItUpEdition(seed);
-      const check = hydrateAndValidateEdition(ed);
-      expect(check.valid).toBe(true);
-      expect(check.errors).toEqual([]);
-    }
-
-    const g = createInitialGameState({
-      gameId: 'mix-game',
-      seed: 1234,
-      players: [
-        { id: 'p1', name: 'A' },
-        { id: 'p2', name: 'B' },
-      ],
-      settings: { editionId: MIX_IT_UP_EDITION_ID },
-    });
-    expect(g.edition.id).toBe(MIX_IT_UP_EDITION_ID);
-    expect(g.edition.tiles).toHaveLength(40);
   });
 });

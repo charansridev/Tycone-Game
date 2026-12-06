@@ -7,7 +7,6 @@ import {
 } from '../constants.js';
 import { CORE_WORLD_TOUR_EDITION } from '../editions/coreBoard.js';
 import { getEditionById } from '../editions/generated.js';
-import { MIX_IT_UP_EDITION_ID, generateMixItUpEdition } from '../editions/mixItUp.js';
 import { shuffleWithSeed } from '../rng.js';
 import type { Edition } from '../schemas/edition.js';
 import { DEFAULT_ROOM_SETTINGS, type RoomSettings } from '../schemas/settings.js';
@@ -37,11 +36,7 @@ export interface CreateGameInput {
 
 export function createInitialGameState(input: CreateGameInput): GameState {
   const settings: RoomSettings = { ...DEFAULT_ROOM_SETTINGS, ...input.settings };
-  const edition =
-    input.edition ??
-    (settings.editionId === MIX_IT_UP_EDITION_ID
-      ? generateMixItUpEdition(input.seed)
-      : (getEditionById(settings.editionId) ?? CORE_WORLD_TOUR_EDITION));
+  const edition = input.edition ?? getEditionById(settings.editionId) ?? CORE_WORLD_TOUR_EDITION;
 
   if (input.players.length < 2 || input.players.length > settings.maxPlayers) {
     throw new EngineError(

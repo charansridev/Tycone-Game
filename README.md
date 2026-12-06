@@ -5,14 +5,9 @@ A playful, browser-based, real-time multiplayer world-tour property-trading boar
 ## Features
 
 - **Pure Deterministic Rules Engine (`packages/shared`):** Seeded PRNG, 40-tile board, doubles & 3-doubles Time-Out, Start bonus, Homestays & Grand Palaces with even-build & limited bank supply, ascending 10s auctions, mortgages, multi-asset trading, debt resolution & bankruptcy, 11 card effect types, and 17 host-configurable rules.
-- **7 Playable Editions:**
+- **2 Playable Editions:**
   - **World Tour (`$`)** — Nepal, Vietnam, Brazil, India, Italy, Türkiye, Japan, UAE
   - **India Edition (`₹`)** — Meghalaya, Kerala, Tamil Nadu, Rajasthan, Punjab, Karnataka, Goa, Maharashtra (with railway junctions & chai breaks)
-  - **Europe Edition (`€`)** — Portugal, Greece, Czechia, Poland, Netherlands, Spain, France, Switzerland
-  - **Asia Edition (`$`)** — Nepal, Thailand, Indonesia, India, South Korea, Singapore, Japan, UAE
-  - **Americas Edition (`$`)** — Peru, Colombia, Mexico, Chile, Brazil, Argentina, Canada, United States
-  - **Africa & Oceania (`$`)** — Ghana, Kenya, Morocco, Egypt, South Africa, Fiji, New Zealand, Australia
-  - **Mix-It-Up (`$`)** — Dynamically draws 8 countries per match ordered by prestige score
 - **Multiplayer & Bots (`apps/server`):** Authoritative Socket.IO server with Zod payload validation, per-socket rate limiting, session-token reconnection, turn & auction timers, spectators, profanity-filtered chat, emoji reactions, and Easy/Medium/Hard bots.
 - **Responsive Cartoon UI (`apps/web`):** Light & dark mode, optional 3D CSS board tilt, hopping mascot tokens, tumbling dice, floating cash popups, procedural Web Audio SFX, property & trade modals, and end-game leaderboard with net-worth sparklines.
 

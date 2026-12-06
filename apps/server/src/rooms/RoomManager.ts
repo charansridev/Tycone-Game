@@ -2,7 +2,6 @@ import crypto from 'node:crypto';
 import {
   BUILTIN_EDITION_MAP,
   DEFAULT_ROOM_SETTINGS,
-  MIX_IT_UP_EDITION_ID,
   PLAYER_COLORS,
   RoomSettingsSchema,
   TOKEN_AVATARS,
@@ -205,7 +204,7 @@ export class RoomManager {
       ...DEFAULT_ROOM_SETTINGS,
       ...partialSettings,
     });
-    if (!BUILTIN_EDITION_MAP[settings.editionId] && settings.editionId !== MIX_IT_UP_EDITION_ID) {
+    if (!BUILTIN_EDITION_MAP[settings.editionId]) {
       settings.editionId = 'world-tour';
     }
 
@@ -403,7 +402,7 @@ export class RoomManager {
     if (next.maxPlayers < room.members.length) {
       throw new Error(`Cannot lower max players below current count (${room.members.length}).`);
     }
-    if (!BUILTIN_EDITION_MAP[next.editionId] && next.editionId !== MIX_IT_UP_EDITION_ID) {
+    if (!BUILTIN_EDITION_MAP[next.editionId]) {
       throw new Error(`Unknown edition "${next.editionId}".`);
     }
     room.settings = next;
